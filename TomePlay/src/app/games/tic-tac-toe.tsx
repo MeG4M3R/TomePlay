@@ -1,165 +1,426 @@
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useApp } from "@/context/AppContext";
-import { Eyebrow, Page, Surface, TopBar } from "@/components/ui";
+import { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApp } from "../../context/AppContext";
 
-type Mark = "X" | "O" | null;
-type Board = Mark[];
-type Result = "X" | "O" | "draw" | null;
+type BoardCell = "X" | "O" | null;
 
-const wins = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
+const winningCombinations = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
 ];
 
-function getResult(board: Board): Result {
-  for (const [a, b, c] of wins) {
-    if (board[a] && board[a] === board[b] && board[b] === board[c]) {
-      return board[a];
+const getWinningLine = (board: BoardCell[]) => {
+  for (const [a, b, c] of winningCombinations) {
+    if (board[a] !== null && board[a] === board[b] && board[b] === board[c]) {
+      return [a, b, c];
     }
   }
-  return board.every(Boolean) ? "draw" : null;
-}
 
-export default function TicTacToeScreen() {
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const { theme, stats, recordGame } = useApp();
-  const [board, setBoard] = useState<Board>(Array(9).fill(null));
-  const [turn, setTurn] = useState<"X" | "O">("X");
+  return [];
+};
+
+const getResult = (board: BoardCell[]) => {
+  const winningLine = getWinningLine(board);
+
+  if (winningLine.length > 0) {
+    return board[winningLine[0]];
+  }
+
+  if (!board.includes(null)) {
+    return "draw";
+  }
+
+  return null;
+};
+
+const minimax = (board: BoardCell[], computerTurn: boolean): number => {
+  const result = getResult(board);
+
+  if (result === "O") {
+    return 1;
+  }
+
+  if (result === "X") {
+    return -1;
+  }
+
+  if (result === "draw") {
+    return 0;
+  }
+
+  let bestScore = computerTurn ? -2 : 2;
+
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === null) {
+      const testBoard = [...board];
+
+      testBoard[i] = computerTurn ? "O" : "X";
+
+      const score = minimax(testBoard, !computerTurn);
+
+      if (computerTurn && score > bestScore) {
+        bestScore = score;
+      }
+
+      if (!computerTurn && score < bestScore) {
+        bestScore = score;
+      }
+    }
+  }
+
+  return bestScore;
+};
+
+const getComputerMove = (board: BoardCell[], difficulty: string) => {
+  let accuracy = 0.6;
+
+  if (difficulty === "easy") {
+    accuracy = 0.2;
+  } else if (difficulty === "hard") {
+    accuracy = 0.97;
+  }
+
+  const moves: { index: number; score: number }[] = [];
+
+  let bestScore = -2;
+
+  // Calculate the score of every available move
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === null) {
+      const testBoard = [...board];
+      testBoard[i] = "O";
+
+      const score = minimax(testBoard, false);
+
+      moves.push({ index: i, score });
+
+      if (score > bestScore) {
+        bestScore = score;
+      }
+    }
+  }
+
+  // Separate optimal and non-optimal moves
+  const bestMoves = moves.filter((move) => move.score === bestScore);
+
+  const otherMoves = moves.filter((move) => move.score !== bestScore);
+
+  // Decide whether to make an optimal move
+  if (Math.random() < accuracy || otherMoves.length === 0) {
+    const index = Math.floor(Math.random() * bestMoves.length);
+
+    return bestMoves[index].index;
+  }
+
+  // Otherwise make a non-optimal move
+  const index = Math.floor(Math.random() * otherMoves.length);
+
+  return otherMoves[index].index;
+};
+
+const TicTacToe = () => {
+  const insets = useSafeAreaInsets();
+
+  const { difficulty, mode } = useLocalSearchParams<{
+    difficulty?: string;
+    mode?: string;
+  }>();
+
+  const { gameStats, recordGame } = useApp();
+
+  const bestScore =
+    gameStats.find((game) => game.id === "tic-tac-toe")?.stats.bestScore ?? 0;
+
+  const level = difficulty || "medium";
   const isBot = mode !== "human";
 
-  const endRound = (result: Exclude<Result, null>) => {
-    const won = result === "X";
-    const score = won ? 900 : result === "draw" ? 350 : 100;
-    recordGame(score, won, 2);
-    router.replace({
-      pathname: "/game/game-over",
-      params: {
-        id: "tic-tac-toe",
-        outcome: won ? "win" : result === "draw" ? "draw" : "loss",
-        score: String(score),
-        duration: "2",
-        highScore: String(score > stats.bestScore),
-      },
-    });
-  };
+  const [board, setBoard] = useState<BoardCell[]>(Array(9).fill(null));
+
+  const [turn, setTurn] = useState<"X" | "O">("X");
+  const [startTime, setStartTime] = useState(Date.now());
+
+  const result = getResult(board);
+  const winningLine = getWinningLine(board);
 
   const takeTurn = (index: number) => {
-    if (board[index] || turn !== "X") return;
-    const afterPlayer: Board = [...board];
-    afterPlayer[index] = "X";
-    const playerResult = getResult(afterPlayer);
-    if (playerResult) {
-      setBoard(afterPlayer);
-      endRound(playerResult);
+    if (board[index] !== null || result !== null) {
+      return;
+    }
+
+    const nextBoard = [...board];
+    nextBoard[index] = turn;
+
+    // Stop if the player wins or the board is full.
+    if (getResult(nextBoard) !== null) {
+      setBoard(nextBoard);
       return;
     }
 
     if (isBot) {
-      const empty = afterPlayer.flatMap((cell, cellIndex) => cell ? [] : [cellIndex]);
-      const botIndex = empty.includes(4) ? 4 : empty[0];
-      const afterBot: Board = [...afterPlayer];
-      afterBot[botIndex] = "O";
-      setBoard(afterBot);
-      const botResult = getResult(afterBot);
-      if (botResult) {
-        endRound(botResult);
-      } else {
-        setTurn("X");
-      }
+      const computerMove = getComputerMove(nextBoard, level);
+
+      nextBoard[computerMove] = "O";
+      setBoard(nextBoard);
     } else {
-      setBoard(afterPlayer);
-      setTurn("O");
+      setBoard(nextBoard);
+      setTurn(turn === "X" ? "O" : "X");
     }
   };
 
-  const takeHumanTurn = (index: number) => {
-    if (isBot || board[index] || turn !== "O") return;
-    const next: Board = [...board];
-    next[index] = "O";
-    setBoard(next);
-    const result = getResult(next);
-    if (result) {
-      endRound(result);
-    } else {
-      setTurn("X");
+  const restartGame = () => {
+    setBoard(Array(9).fill(null));
+    setTurn("X");
+    setStartTime(Date.now());
+  };
+
+  const finishGame = () => {
+    if (result === null) return;
+
+    const won = result === "X";
+
+    const score = result === "X" ? 900 : result === "draw" ? 350 : 100;
+
+    const duration = Math.max(1, Math.ceil((Date.now() - startTime) / 60000));
+
+    recordGame(
+      score,
+      result === "draw" ? "draw" : won ? "win" : "loss",
+      duration,
+      "tic-tac-toe",
+    );
+
+    router.replace({
+      pathname: "/game/game-over",
+      params: {
+        id: "tic-tac-toe",
+        outcome: result === "draw" ? "draw" : won ? "win" : "loss",
+        score: String(score),
+        duration: String(duration),
+        highScore: String(score > bestScore),
+        difficulty: level,
+        mode: isBot ? "bot" : "human",
+      },
+    });
+  };
+
+  const getMessage = () => {
+    if (result === "draw") {
+      return "It's a draw!";
     }
+
+    if (result === "X") {
+      return isBot ? "You win!" : "Player X wins!";
+    }
+
+    if (result === "O") {
+      return isBot ? "Computer wins!" : "Player O wins!";
+    }
+
+    return isBot ? "Your turn" : `Player ${turn}'s turn`;
   };
 
   return (
-    <Page scroll>
-      <TopBar title="Tic Tac Toe" eyebrow={isBot ? "A quick match vs bot" : "Pass & play"} back />
-      <View style={{ paddingHorizontal: 20, paddingBottom: 24, gap: 18 }}>
-        <Surface style={{ gap: 8 }}>
-          <Eyebrow>{isBot ? "You're X · Bot is O" : "Two players · one board"}</Eyebrow>
-          <Text style={{ color: theme.text, fontSize: 21, fontWeight: "900" }}>
-            {isBot ? "Your move." : `${turn === "X" ? "Player X" : "Player O"}'s move.`}
-          </Text>
-          <Text style={{ color: theme.muted, fontSize: 13 }}>
-            {isBot ? "Line up three marks to take the round." : "Take turns and get three in a row."}
-          </Text>
-        </Surface>
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" />
 
-        <View
-          style={{
-            width: "100%",
-            aspectRatio: 1,
-            maxWidth: 420,
-            alignSelf: "center",
-            padding: 10,
-            gap: 9,
-            borderRadius: 24,
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            borderWidth: 1,
-          }}
-        >
-          {[0, 1, 2].map((row) => (
-            <View key={row} style={{ flex: 1, flexDirection: "row", gap: 9 }}>
-              {[0, 1, 2].map((column) => {
-                const index = row * 3 + column;
-                const mark = board[index];
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Square ${index + 1}${mark ? `, ${mark}` : ""}`}
-                    key={column}
-                    onPress={() => turn === "X" ? takeTurn(index) : takeHumanTurn(index)}
-                    style={{
-                      flex: 1,
-                      borderRadius: 17,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: theme.surfaceRaised,
-                    }}
-                  >
-                    <Text style={{ color: mark === "X" ? theme.accent : theme.green, fontSize: 44, fontWeight: "900" }}>
-                      {mark ?? ""}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ))}
-        </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Pressable onPress={() => router.back()}>
+          <Text style={styles.back}>‹ Back</Text>
+        </Pressable>
 
-        <View style={{ flexDirection: "row", gap: 10 }}>
-          {[
-            { label: "ROUNDS PLAYED", value: String(stats.gamesPlayed) },
-            { label: "WIN RATE", value: `${Math.round((stats.wins / Math.max(stats.gamesPlayed, 1)) * 100)}%` },
-          ].map((item) => (
-            <Surface key={item.label} style={{ flex: 1, padding: 13 }}>
-              <Text style={{ color: theme.muted, fontSize: 9, fontWeight: "800" }}>{item.label}</Text>
-              <Text style={{ color: theme.text, fontSize: 20, fontWeight: "900", marginTop: 6 }}>{item.value}</Text>
-            </Surface>
-          ))}
-        </View>
-        <Text style={{ color: theme.muted, fontSize: 11, textAlign: "center" }}>
-          Tap an empty square to place your mark. Three in a row wins.
+        <Text style={styles.title}>Tic-tac-toe</Text>
+
+        <Text style={styles.subtitle}>
+          {isBot ? `${level} · Player vs computer` : "Two players"}
         </Text>
-      </View>
-    </Page>
+
+        <View style={styles.players}>
+          <View style={styles.player}>
+            <Text style={styles.playerX}>X</Text>
+            <Text style={styles.label}>{isBot ? "You" : "Player 1"}</Text>
+          </View>
+
+          <View style={styles.player}>
+            <Text style={styles.playerO}>O</Text>
+            <Text style={styles.label}>{isBot ? "Computer" : "Player 2"}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.message}>{getMessage()}</Text>
+
+        <View style={styles.board}>
+          {board.map((BoardCell, index) => (
+            <Pressable
+              key={index}
+              accessibilityRole="button"
+              accessibilityLabel={`Square ${index + 1}: ${BoardCell || "empty"}`}
+              disabled={BoardCell !== null || result !== null}
+              onPress={() => takeTurn(index)}
+              style={[
+                styles.square,
+                index % 3 !== 2 && styles.rightBorder,
+                index < 6 && styles.bottomBorder,
+                winningLine.includes(index) && styles.winningSquare,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.BoardCell,
+                  BoardCell === "X" ? styles.x : styles.o,
+                ]}
+              >
+                {BoardCell}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.hint}>Get three in a row to win.</Text>
+
+        {result !== null ? (
+          <Pressable style={styles.button} onPress={finishGame}>
+            <Text style={styles.buttonText}>See results</Text>
+          </Pressable>
+        ) : (
+          <Pressable style={styles.button} onPress={restartGame}>
+            <Text style={styles.buttonText}>Restart game</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+    </View>
   );
-}
+};
+
+export default TicTacToe;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  content: {
+    padding: 20,
+    gap: 16,
+  },
+  back: {
+    color: "#00897B",
+    fontSize: 18,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#203333",
+  },
+  subtitle: {
+    fontSize: 15,
+    color: "#647777",
+    textTransform: "capitalize",
+  },
+  players: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  player: {
+    flex: 1,
+    backgroundColor: "#F0F7F7",
+    alignItems: "center",
+    padding: 16,
+    borderRadius: 6,
+  },
+  playerX: {
+    fontSize: 34,
+    fontWeight: "bold",
+    color: "#00897B",
+  },
+  playerO: {
+    fontSize: 34,
+    fontWeight: "bold",
+    color: "#203333",
+  },
+  label: {
+    fontSize: 15,
+    color: "#203333",
+  },
+  message: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#00897B",
+    textAlign: "center",
+    marginVertical: 12,
+  },
+  board: {
+    width: "100%",
+    maxWidth: 360,
+    aspectRatio: 1,
+    alignSelf: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  square: {
+    width: "33.3333%",
+    height: "33.3333%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rightBorder: {
+    borderRightWidth: 3,
+    borderColor: "#B1CFCA",
+  },
+  bottomBorder: {
+    borderBottomWidth: 3,
+    borderColor: "#B1CFCA",
+  },
+  winningSquare: {
+    backgroundColor: "#D4F0E9",
+  },
+  BoardCell: {
+    fontSize: 65,
+    fontWeight: "bold",
+  },
+  x: {
+    color: "#00897B",
+  },
+  o: {
+    color: "#203333",
+  },
+  hint: {
+    color: "#647777",
+    textAlign: "center",
+    marginTop: 12,
+  },
+  button: {
+    backgroundColor: "#00897B",
+    padding: 18,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+    fontSize: 18,
+    textAlign: "center",
+  },
+});

@@ -1,71 +1,269 @@
-import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { getGame } from "@/constants/games";
-import { useApp } from "@/context/AppContext";
-import { ActionButton, Eyebrow, Page, Surface } from "@/components/ui";
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getGame } from "../../constants/games";
+import { useApp } from "../../context/AppContext";
 
-export default function GameOverScreen() {
-  const { id, outcome, score, duration, highScore } = useLocalSearchParams<{
+const GameOver = () => {
+  const insets = useSafeAreaInsets();
+
+  const {
+    id,
+    outcome,
+    score,
+    duration,
+    highScore,
+    difficulty,
+    mode,
+    correct,
+    total,
+  } = useLocalSearchParams<{
     id: string;
     outcome: string;
     score: string;
     duration: string;
     highScore: string;
+    difficulty?: string;
+    mode?: string;
+    correct?: string;
+    total?: string;
   }>();
-  const { theme } = useApp();
-  const game = getGame(id);
-  const didWin = outcome === "win";
 
+  const { gameStats } = useApp();
+  const game = getGame(id);
+  const stats = gameStats.find((game) => game.id === id)?.stats;
+  const gamesPlayed = stats?.gamesPlayed ?? 0;
+  const wins = stats?.wins ?? 0;
+  const losses = stats?.losses ?? 0;
+  const draws = stats?.draws ?? 0;
+  const bestScore = stats?.bestScore ?? 0;
+
+  const winRate =
+    gamesPlayed === 0 ? 0 : Math.round((wins / gamesPlayed) * 100);
+
+  const playAgain = () => {
+    if (game?.route) {
+      router.replace({
+        pathname: game.route,
+        params: {
+          difficulty: difficulty || "medium",
+          mode: mode || "bot",
+        },
+      });
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
+  const returnToDetails = () => {
+    router.back();
+  };
+  // Getting the emoji to go with the win-loss-draw screen
+  let resultIcon = "";
+
+  if (outcome === "win") {
+    resultIcon = "🏆";
+  } else if (outcome === "draw") {
+    resultIcon = "🤝";
+  } else {
+    resultIcon = "🏁";
+  }
   return (
-    <Page style={{ justifyContent: "center", padding: 22 }}>
-      <View style={{ gap: 18 }}>
-        <View style={{ alignItems: "center", gap: 10 }}>
-          <Text style={{ fontSize: 54 }}>{didWin ? "🏆" : "✨"}</Text>
-          <Eyebrow>Round complete</Eyebrow>
-          <Text style={{ color: theme.text, fontSize: 31, fontWeight: "900", textAlign: "center" }}>
-            {didWin ? "Nice one!" : "Good game!"}
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" />
+
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.heading}>
+          <Text style={styles.icon}>{resultIcon}</Text>
+          <Text style={styles.title}>
+            {outcome === "win"
+              ? "You won!"
+              : outcome === "draw"
+                ? "Its a draw!"
+                : "You lost!"}
           </Text>
-          <Text style={{ color: theme.muted, fontSize: 14, textAlign: "center" }}>
-            {game?.title ?? "Your game"} · {didWin ? "You won this round" : outcome === "draw" ? "This round was a draw" : "You lost this round"}
+          <Text style={styles.gameName}>{game?.title || "Game Over"}</Text>
+          <Text style={styles.subtitle}>
+            {id === "tic-tac-toe" && mode === "human"
+              ? "Two-player mode"
+              : `Difficulty: ${difficulty || "medium"}`}
           </Text>
         </View>
-        <Surface style={{ gap: 16 }}>
-          <View style={{ padding: 11, borderRadius: 13, backgroundColor: highScore === "true" ? theme.accentSoft : theme.surfaceRaised }}>
-            <Text style={{ color: highScore === "true" ? theme.accent : theme.muted, textAlign: "center", fontWeight: "900" }}>
-              {highScore === "true" ? "✦  NEW PERSONAL BEST  ✦" : "No new personal best this round"}
-            </Text>
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
-            {[
-              { label: "SCORE", value: Number(score || 0).toLocaleString() },
-              { label: "TIME", value: `${duration || "1"} min` },
-              { label: "RESULT", value: didWin ? "WIN" : outcome === "draw" ? "DRAW" : "LOSS" },
-            ].map((item) => (
-              <View key={item.label} style={{ alignItems: "center", gap: 6 }}>
-                <Text style={{ color: theme.muted, fontSize: 10, fontWeight: "800", letterSpacing: 1 }}>{item.label}</Text>
-                <Text style={{ color: theme.text, fontSize: 18, fontWeight: "900" }}>{item.value}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={{ height: 1, backgroundColor: theme.border }} />
-          <Text style={{ color: theme.muted, fontSize: 12, textAlign: "center" }}>
-            {didWin ? "Keep the streak going — you're on a roll." : "Every round makes the next one better."}
+
+        <View style={styles.scoreBox}>
+          <Text style={styles.label}>Final score</Text>
+          <Text style={styles.score}>
+            {Number(score || 0).toLocaleString()}
           </Text>
-        </Surface>
-        <ActionButton
-          title="Play again  ↻"
-          onPress={() => {
-            if (!game) {
-              router.replace("/(tabs)");
-            } else if (game.route) {
-              router.replace(game.route);
-            } else {
-              router.replace({ pathname: "/games/[id]", params: { id: game.id } });
-            }
-          }}
-        />
-        <ActionButton title="Return to main menu" kind="secondary" onPress={() => router.replace("/(tabs)")} />
-      </View>
-    </Page>
+          {highScore === "true" && (
+            <Text style={styles.personalBest}>New personal best!</Text>
+          )}
+          {id === "quiz" && (
+            <Text style={styles.label}>
+              {correct}/{total} correct answers
+            </Text>
+          )}
+        </View>
+
+        <Text style={styles.sectionTitle}>Game statistics</Text>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Games played</Text>
+          <Text style={styles.value}>{gamesPlayed}</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Wins</Text>
+          <Text style={styles.value}>{wins}</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Losses</Text>
+          <Text style={styles.value}>{losses}</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Draws</Text>
+          <Text style={styles.value}>{draws}</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Win rate</Text>
+          <Text style={styles.value}>{winRate}%</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Personal best</Text>
+          <Text style={styles.value}>{bestScore.toLocaleString()}</Text>
+        </View>
+
+        <View style={styles.statRow}>
+          <Text style={styles.label}>Time played</Text>
+          <Text style={styles.value}>{duration || "1"} min</Text>
+        </View>
+
+        <Pressable style={styles.button} onPress={playAgain}>
+          <Text style={styles.buttonText}>Play again</Text>
+        </Pressable>
+        <Pressable style={styles.secondaryButton} onPress={returnToDetails}>
+          <Text style={styles.secondaryButtonText}>Return to game details</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
   );
-}
+};
+
+export default GameOver;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  content: {
+    padding: 20,
+    gap: 12,
+  },
+  heading: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 8,
+  },
+  icon: {
+    fontSize: 52,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: "#00897B",
+  },
+  gameName: {
+    fontSize: 20,
+    color: "#203333",
+  },
+  subtitle: {
+    fontSize: 15,
+    color: "#647777",
+    textTransform: "capitalize",
+  },
+  scoreBox: {
+    backgroundColor: "#F0F7F7",
+    borderWidth: 1,
+    borderColor: "#D4E5E3",
+    borderRadius: 8,
+    padding: 20,
+    alignItems: "center",
+    gap: 8,
+  },
+  score: {
+    fontSize: 44,
+    fontWeight: "bold",
+    color: "#203333",
+  },
+  personalBest: {
+    color: "#00897B",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#203333",
+    marginTop: 14,
+  },
+  statRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderColor: "#D4E5E3",
+  },
+  label: {
+    fontSize: 15,
+    color: "#647777",
+  },
+  value: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#203333",
+  },
+  button: {
+    backgroundColor: "#00897B",
+    padding: 18,
+    borderRadius: 8,
+    marginTop: 16,
+  },
+  buttonText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: "#00897B",
+    borderRadius: 8,
+    padding: 18,
+  },
+  secondaryButtonText: {
+    color: "#00897B",
+    fontSize: 16,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+});
