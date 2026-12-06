@@ -8,11 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  darkTheme,
-  lightTheme,
-  type AppTheme,
-} from "@/constants/theme";
 
 type PlayerProfile = {
   username: string;
