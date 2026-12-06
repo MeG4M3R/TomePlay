@@ -1,86 +1,240 @@
+
 import { Text, View } from "react-native";
 import { useApp } from "@/context/AppContext";
-import { Eyebrow, Page, Surface, TopBar } from "@/components/ui";
-
-const leaderboard = [
-  { name: "NovaFox", score: "8,420", avatar: "🦊", label: "01" },
-  { name: "pixelmoth", score: "7,980", avatar: "🦋", label: "02" },
-  { name: "MisoSoup", score: "7,440", avatar: "🐱", label: "03" },
-  { name: "arcade_ace", score: "6,210", avatar: "🕹️", label: "04" },
-  { name: "little comet", score: "5,860", avatar: "☄️", label: "05" },
-];
+import {
+  Eyebrow,
+  Page,
+  Surface,
+  TopBar,
+} from "@/components/ui";
 
 export default function RanksScreen() {
   const { theme, profile, stats } = useApp();
-  const winRate = Math.round((stats.wins / Math.max(stats.gamesPlayed, 1)) * 100);
+
+  const winRate =
+    stats.gamesPlayed === 0
+      ? 0
+      : Math.round(
+          (stats.wins / stats.gamesPlayed) * 100
+        );
+
+  const hours = Math.floor(stats.playMinutes / 60);
+  const minutes = stats.playMinutes % 60;
+
+  const results = [
+    {
+      label: "GAMES PLAYED",
+      value: String(stats.gamesPlayed),
+    },
+    {
+      label: "GAMES WON",
+      value: String(stats.wins),
+    },
+    {
+      label: "WIN RATE",
+      value: `${winRate}%`,
+    },
+    {
+      label: "WIN STREAK",
+      value: String(stats.streak),
+    },
+    {
+      label: "BEST SCORE",
+      value: stats.bestScore.toLocaleString(),
+    },
+    {
+      label: "ESTIMATED PLAY TIME",
+      value: `${hours}h ${minutes}m`,
+    },
+  ];
+
   return (
     <Page scroll>
-      <TopBar title="Leaderboard" eyebrow="This week's top players" />
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: 20, gap: 17 }}>
-        <Surface style={{ flex: 1, gap: 14 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View>
-              <Eyebrow>Weekly all-rounder</Eyebrow>
-              <Text style={{ color: theme.muted, fontSize: 12, marginTop: 4 }}>Resets in 2d 14h</Text>
-            </View>
-            <View style={{ borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: theme.accentSoft }}>
-              <Text style={{ color: theme.accent, fontSize: 11, fontWeight: "900" }}>TOP PLAYERS</Text>
-            </View>
-          </View>
-          {leaderboard.map((player, index) => (
+      <TopBar
+        title="Ranks"
+        eyebrow="Your game results"
+      />
+
+      <View
+        style={{
+          paddingHorizontal: 20,
+          paddingBottom: 28,
+          gap: 17,
+        }}
+      >
+        <Surface style={{ gap: 14 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
             <View
-              key={player.name}
               style={{
-                flexDirection: "row",
+                width: 56,
+                height: 56,
+                borderRadius: 18,
                 alignItems: "center",
-                gap: 12,
-                padding: 11,
-                borderRadius: 16,
-                backgroundColor: index === 0 ? theme.accentSoft : theme.surfaceRaised,
-                borderWidth: 1,
-                borderColor: index === 0 ? theme.accent + "44" : "transparent",
+                justifyContent: "center",
+                backgroundColor: theme.accentSoft,
               }}
             >
-              <Text style={{ width: 23, color: index === 0 ? theme.gold : theme.muted, fontWeight: "900" }}>
-                {player.label}
+              <Text style={{ fontSize: 28 }}>
+                {profile.avatar}
               </Text>
-              <Text style={{ fontSize: 23 }}>{player.avatar}</Text>
-              <Text style={{ flex: 1, color: theme.text, fontWeight: "800", fontSize: 13 }}>{player.name}</Text>
-              <Text style={{ color: theme.text, fontWeight: "900", fontSize: 13 }}>{player.score}</Text>
-              <Text style={{ color: theme.muted, fontSize: 10 }}>pts</Text>
             </View>
-          ))}
-          <View style={{ marginTop: "auto", paddingTop: 4 }}>
-            <Text style={{ color: theme.muted, fontSize: 12, textAlign: "center" }}>
-              Your next win gets you one spot closer.
+
+            <View style={{ flex: 1 }}>
+              <Eyebrow>Your player card</Eyebrow>
+
+              <Text
+                style={{
+                  color: theme.text,
+                  fontSize: 20,
+                  fontWeight: "900",
+                  marginTop: 5,
+                }}
+              >
+                {profile.username}
+              </Text>
+
+              <Text
+                style={{
+                  color: theme.muted,
+                  fontSize: 12,
+                  marginTop: 4,
+                }}
+              >
+                Local game statistics
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={{
+              backgroundColor: theme.accentSoft,
+              borderRadius: 16,
+              padding: 18,
+              gap: 8,
+            }}
+          >
+            <Eyebrow>Personal best</Eyebrow>
+
+            <Text
+              style={{
+                color: theme.text,
+                fontSize: 36,
+                fontWeight: "900",
+              }}
+            >
+              {stats.bestScore.toLocaleString()}
+            </Text>
+
+            <Text
+              style={{
+                color: theme.muted,
+                fontSize: 12,
+              }}
+            >
+              Highest score recorded on this device
             </Text>
           </View>
         </Surface>
 
-        <Surface style={{ gap: 14, borderColor: theme.accent + "55" }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-              <Text style={{ fontSize: 23 }}>{profile.avatar}</Text>
-              <View>
-                <Text style={{ color: theme.text, fontWeight: "800" }}>{profile.username}</Text>
-                <Text style={{ color: theme.muted, fontSize: 11 }}>Your season so far</Text>
-              </View>
-            </View>
-            <Text style={{ color: theme.accent, fontSize: 15, fontWeight: "900" }}>#148</Text>
+        <Surface style={{ gap: 15 }}>
+          <View style={{ gap: 5 }}>
+            <Eyebrow>Your performance</Eyebrow>
+
+            <Text
+              style={{
+                color: theme.text,
+                fontSize: 19,
+                fontWeight: "900",
+              }}
+            >
+              Game Statistics
+            </Text>
           </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {[
-              { label: "POINTS", value: stats.bestScore.toLocaleString() },
-              { label: "WIN RATE", value: `${winRate}%` },
-              { label: "STREAK", value: `${stats.streak} 🔥` },
-            ].map((item) => (
-              <View key={item.label} style={{ flex: 1, padding: 11, borderRadius: 14, backgroundColor: theme.surfaceRaised }}>
-                <Text style={{ color: theme.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.8 }}>{item.label}</Text>
-                <Text style={{ color: theme.text, fontSize: 15, fontWeight: "900", marginTop: 6 }}>{item.value}</Text>
+
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
+            {results.map((item) => (
+              <View
+                key={item.label}
+                style={{
+                  width: "48%",
+                  borderRadius: 15,
+                  padding: 14,
+                  backgroundColor: theme.surfaceRaised,
+                  gap: 7,
+                }}
+              >
+                <Text
+                  style={{
+                    color: theme.muted,
+                    fontSize: 10,
+                    fontWeight: "800",
+                  }}
+                >
+                  {item.label}
+                </Text>
+
+                <Text
+                  style={{
+                    color: theme.text,
+                    fontSize: 21,
+                    fontWeight: "900",
+                  }}
+                >
+                  {item.value}
+                </Text>
               </View>
             ))}
           </View>
         </Surface>
+
+        <Surface style={{ gap: 12 }}>
+          <Eyebrow>Online leaderboard</Eyebrow>
+
+          <Text
+            style={{
+              color: theme.text,
+              fontSize: 18,
+              fontWeight: "900",
+            }}
+          >
+            Coming Soon
+          </Text>
+
+          <Text
+            style={{
+              color: theme.muted,
+              fontSize: 13,
+              lineHeight: 21,
+            }}
+          >
+            Online rankings will be available when
+            player results are connected to Supabase.
+          </Text>
+        </Surface>
+
+        {stats.gamesPlayed === 0 ? (
+          <Text
+            style={{
+              color: theme.muted,
+              fontSize: 12,
+              textAlign: "center",
+            }}
+          >
+            Play your first game to record your results.
+          </Text>
+        ) : null}
       </View>
     </Page>
   );
