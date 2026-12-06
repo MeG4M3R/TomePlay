@@ -2,7 +2,7 @@ import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { getGame } from "@/constants/games";
 import { useApp } from "@/context/AppContext";
-import { ActionButton, Eyebrow, Page, Surface, TopBar } from "@/components/ui";
+import { ActionButton, Eyebrow, GameLogo, Page, Surface, TopBar } from "@/components/ui";
 
 export default function PlaceholderGameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,7 +15,7 @@ export default function PlaceholderGameScreen() {
       <View style={{ flex: 1, justifyContent: "center", padding: 22, gap: 18 }}>
         <Surface style={{ alignItems: "center", gap: 14, paddingVertical: 30 }}>
           <View style={{ width: 76, height: 76, borderRadius: 25, backgroundColor: theme.accentSoft, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: theme.accent, fontSize: 34, fontWeight: "900" }}>{game?.icon ?? "✦"}</Text>
+            {game ? <GameLogo gameId={game.id} size={58} /> : <Text style={{ color: theme.accent, fontSize: 34, fontWeight: "900" }}>✦</Text>}
           </View>
           <Eyebrow>Still getting the pieces in place</Eyebrow>
           <Text style={{ color: theme.text, fontSize: 23, fontWeight: "900", textAlign: "center" }}>

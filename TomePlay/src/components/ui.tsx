@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
+  Image,
   Text,
   TextInput,
   View,
@@ -13,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useApp } from "@/context/AppContext";
 import type { GameInfo } from "@/constants/games";
+import { gameLogos } from "@/constants/game-logos";
 
 export function Page({
   children,
@@ -229,6 +231,27 @@ export function Field({
   );
 }
 
+export function GameLogo({
+  gameId,
+  size,
+}: {
+  gameId: string;
+  size: number;
+}) {
+  const { darkMode } = useApp();
+  const logo = gameLogos[gameId];
+  if (!logo) return null;
+
+  return (
+    <Image
+      accessibilityLabel={`${gameId} logo`}
+      resizeMode="contain"
+      source={darkMode ? logo.dark : logo.light}
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
 export function GameCard({ game }: { game: GameInfo }) {
   const { theme, favorites } = useApp();
   return (
@@ -248,18 +271,7 @@ export function GameCard({ game }: { game: GameInfo }) {
       })}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <View
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            backgroundColor: theme.accentSoft,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Text style={{ color: theme.accent, fontWeight: "900", fontSize: 20 }}>{game.icon}</Text>
-        </View>
+        <GameLogo gameId={game.id} size={48} />
         <Text style={{ color: theme.muted, fontSize: 15 }}>
           {favorites.includes(game.id) ? "♥" : "↗"}
         </Text>

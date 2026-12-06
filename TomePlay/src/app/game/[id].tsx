@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { getGame } from "@/constants/games";
 import { useApp } from "@/context/AppContext";
-import { ActionButton, Eyebrow, Page, Surface, TopBar } from "@/components/ui";
+import { ActionButton, Eyebrow, GameLogo, Page, Surface, TopBar } from "@/components/ui";
 
 export default function GameDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -71,12 +71,7 @@ export default function GameDetailsScreen() {
             overflow: "hidden",
           }}
         >
-          <Text style={{ color: theme.accent + "24", position: "absolute", fontSize: 220, fontWeight: "900" }}>
-            {game.icon}
-          </Text>
-          <View style={{ width: 82, height: 82, borderRadius: 28, backgroundColor: theme.accent, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: "#FFFFFF", fontSize: 38, fontWeight: "900" }}>{game.icon}</Text>
-          </View>
+          <GameLogo gameId={game.id} size={132} />
           <Text style={{ color: theme.text, fontSize: 13, fontWeight: "800", marginTop: 14 }}>
             {game.duration}  ·  {game.difficulty}
           </Text>

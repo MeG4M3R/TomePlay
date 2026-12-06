@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { games, type GameCategory } from "@/constants/games";
 import { useApp } from "@/context/AppContext";
-import { ActionButton, Eyebrow, GameCard, Page, Surface } from "@/components/ui";
+import { ActionButton, Eyebrow, GameCard, GameLogo, Page, Surface } from "@/components/ui";
 
 const filters: ("All" | GameCategory)[] = ["All", "Quick", "Puzzle", "Strategy", "Arcade", "Cards"];
 
@@ -63,8 +63,8 @@ export default function DiscoverScreen() {
             opacity: pressed ? 0.9 : 1,
           })}
         >
-          <View style={{ position: "absolute", right: -17, bottom: -48 }}>
-            <Text style={{ color: theme.accent + "44", fontSize: 180, fontWeight: "900" }}>?</Text>
+          <View style={{ position: "absolute", right: 12, bottom: 12, opacity: 0.4 }}>
+            <GameLogo gameId="quiz" size={108} />
           </View>
           <View style={{ gap: 8 }}>
             <Eyebrow>Quick play · 3 minutes</Eyebrow>
