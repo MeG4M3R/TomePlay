@@ -164,14 +164,12 @@ export default function GameDetailsScreen() {
           </Surface>
         ) : null}
         <ActionButton
-          title="Let's play  →"
+          title={game.route ? "Let's play  →" : "Coming soon"}
+          disabled={!game.route}
           onPress={() => {
+            if (!game.route) return;
             const params = { difficulty: levels[difficulty].toLowerCase(), mode };
-            if (game.route) {
-              router.push({ pathname: game.route, params });
-            } else {
-              router.push({ pathname: "/games/[id]", params: { id: game.id, ...params } });
-            }
+            router.push({ pathname: game.route, params });
           }}
         />
         <Text style={{ color: theme.muted, textAlign: "center", fontSize: 10 }}>

@@ -145,11 +145,13 @@ export function ActionButton({
   onPress,
   kind = "primary",
   style,
+  disabled = false,
 }: {
   title: string;
   onPress: PressableProps["onPress"];
   kind?: "primary" | "secondary" | "quiet";
   style?: ViewStyle;
+  disabled?: boolean;
 }) {
   const { theme } = useApp();
   const primary = kind === "primary";
@@ -157,6 +159,8 @@ export function ActionButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         {
@@ -172,7 +176,7 @@ export function ActionButton({
               : theme.surfaceRaised,
           borderWidth: quiet ? 0 : 1,
           borderColor: primary ? theme.accent : theme.border,
-          opacity: pressed ? 0.82 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.82 : 1,
         },
         style,
       ]}
@@ -254,9 +258,11 @@ export function GameLogo({
 
 export function GameCard({ game }: { game: GameInfo }) {
   const { theme, favorites } = useApp();
+  const isPlayable = Boolean(game.route);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={`${game.title}${isPlayable ? "" : ", coming soon"}`}
       onPress={() => router.push(`/game/${game.id}`)}
       style={({ pressed }) => ({
         flex: 1,
@@ -266,8 +272,8 @@ export function GameCard({ game }: { game: GameInfo }) {
         borderRadius: 20,
         borderWidth: 1,
         borderColor: theme.border,
-        backgroundColor: theme.surface,
-        opacity: pressed ? 0.84 : 1,
+        backgroundColor: isPlayable ? theme.surface : theme.surfaceRaised,
+        opacity: isPlayable ? (pressed ? 0.84 : 1) : pressed ? 0.4 : 0.55,
       })}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -280,7 +286,7 @@ export function GameCard({ game }: { game: GameInfo }) {
         {game.title}
       </Text>
       <Text style={{ color: theme.muted, fontSize: 11, marginTop: 4 }}>
-        {game.category}  ·  {game.duration}
+        {isPlayable ? `${game.category}  ·  ${game.duration}` : "Coming soon"}
       </Text>
     </Pressable>
   );
