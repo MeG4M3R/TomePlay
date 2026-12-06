@@ -3,6 +3,7 @@ import { Pressable, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
 
 const avatars = ["🦊", "🐻", "🐸", "🐱", "🐼", "🐙"];
 
@@ -45,10 +46,17 @@ export default function ProfileScreen() {
     setSaved(true);
   };
 
-  const logout = () => {
-    setProfile({ username: "Player One", credential: "player@example.com", avatar: "🦊" });
-    router.replace("/sign-in");
-  };
+  const logout = async () => {
+  await supabase.auth.signOut();
+
+  setProfile({
+    username: "Player One",
+    credential: "player@example.com",
+    avatar: "🦊",
+  });
+
+  router.replace("/sign-in");
+};
 
   return (
     <Page scroll>
