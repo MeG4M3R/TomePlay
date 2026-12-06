@@ -96,7 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       stats: emptyStats,
     },
   ]);
-  const [favorites, setFavorites] = useState(["tic-tac-toe", "2048", "quiz"]);
+  const [favorites, setFavorites] = useState(["tic-tac-toe", "quiz", "racing"]);
   const [volume, setVolume] = useState(65);
   const [darkMode, setDarkMode] = useState(true);
 
