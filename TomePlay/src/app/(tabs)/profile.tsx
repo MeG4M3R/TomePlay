@@ -1,31 +1,11 @@
-import { Pressable, Switch, Text, View } from "react-native";
-import { router } from "expo-router";
-import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
-import { useApp } from "@/context/AppContext";
-import { supabase } from "@/services/auth";
-
 import { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  Image,
-  Pressable,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { Alert, Image, Pressable, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  ActionButton,
-  Eyebrow,
-  Field,
-  Label,
-  Page,
-  Surface,
-  TopBar,
-} from "@/components/ui";
+import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
 import { keepPhoto } from "@/utils/photos";
 
 const KEY = "tomeplay-profile-photo";
@@ -156,7 +136,13 @@ export default function ProfileScreen() {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error("LOGOUT ERROR:", error);
+        return;
+      }
+    }
 
     setProfile({
       username: "Player One",

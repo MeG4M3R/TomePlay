@@ -2,11 +2,18 @@
 
 import { supabase } from "./auth";
 
+function getSupabase() {
+  if (!supabase) {
+    throw new Error("Supabase is not configured.");
+  }
+  return supabase;
+}
+
 export async function saveFavorite(
   userId: string,
   gameId: string
 ) {
-  return supabase.from("favorites").insert({
+  return getSupabase().from("favorites").insert({
     user_id: userId,
     game_id: gameId,
   });
@@ -15,7 +22,7 @@ export async function saveFavorite(
 export async function getFavorites(
   userId: string
 ) {
-  return supabase
+  return getSupabase()
     .from("favorites")
     .select("*")
     .eq("user_id", userId);
@@ -25,7 +32,7 @@ export async function removeFavorite(
   userId: string,
   gameId: string
 ) {
-  return supabase
+  return getSupabase()
     .from("favorites")
     .delete()
     .eq("user_id", userId)
@@ -38,7 +45,7 @@ export async function saveGameResult(
   score: number,
   won: boolean
 ) {
-  return supabase
+  return getSupabase()
     .from("game_results")
     .insert({
       user_id: userId,
@@ -51,7 +58,7 @@ export async function saveGameResult(
 export async function getGameResults(
   userId: string
 ) {
-  return supabase
+  return getSupabase()
     .from("game_results")
     .select("*")
     .eq("user_id", userId)

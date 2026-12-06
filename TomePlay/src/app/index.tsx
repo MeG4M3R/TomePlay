@@ -5,14 +5,17 @@ import { supabase } from "@/services/auth";
 import { useApp } from "@/context/AppContext";
 
 export default function Index() {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(supabase));
   const [signedIn, setSignedIn] = useState(false);
 
   const { setProfile } = useApp();
 
   useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+
     const checkSession = async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await client.auth.getSession();
 
       console.log("SESSION:", data.session);
 
@@ -34,7 +37,7 @@ export default function Index() {
     };
 
     checkSession();
-  }, []);
+  }, [setProfile]);
 
   if (loading) {
     return (

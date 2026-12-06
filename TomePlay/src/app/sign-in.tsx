@@ -13,33 +13,38 @@ export default function SignInScreen() {
   const [error, setError] = useState("");
 
   const signIn = async () => {
-  if (!username.trim() || !password) {
-    setError("Enter your email and password to continue.");
-    return;
-  }
+    if (!username.trim() || !password) {
+      setError("Enter your email and password to continue.");
+      return;
+    }
 
-  setError("");
+    if (!supabase) {
+      setError("Sign in is unavailable until Supabase is configured. You can continue as a guest.");
+      return;
+    }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: username.trim(),
-    password,
-  });
+    setError("");
 
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  if (data.user) {
-    setProfile({
-      username: data.user.user_metadata?.username ?? "Player",
-      credential: data.user.email ?? "",
-      avatar: "🦊",
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: username.trim(),
+      password,
     });
 
-    router.replace("/(tabs)");
-  }
-};
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    if (data.user) {
+      setProfile({
+        username: data.user.user_metadata?.username ?? "Player",
+        credential: data.user.email ?? "",
+        avatar: "🦊",
+      });
+
+      router.replace("/(tabs)");
+    }
+  };
 
   const guestLogin = () => {
     setProfile({ username: "Guest Player", credential: "Guest account", avatar: "🐻" });

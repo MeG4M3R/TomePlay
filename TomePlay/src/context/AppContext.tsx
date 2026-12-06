@@ -128,16 +128,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setStats(JSON.parse(savedStats));
         }
 
-        const { data } = await supabase.auth.getUser();
-        const userId = data.user?.id;
+        if (supabase) {
+          const { data } = await supabase.auth.getUser();
+          const userId = data.user?.id;
 
-        if (userId) {
-          const { data: favoritesData, error } = await getFavorites(userId);
+          if (userId) {
+            const { data: favoritesData, error } = await getFavorites(userId);
 
-          if (error) {
-            console.error("LOAD FAVORITES ERROR:", error);
-          } else {
-            setFavorites(favoritesData.map((favorite) => favorite.game_id));
+            if (error) {
+              console.error("LOAD FAVORITES ERROR:", error);
+            } else {
+              setFavorites(favoritesData.map((favorite) => favorite.game_id));
+            }
           }
         }
       } catch (error) {
@@ -168,9 +170,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       theme: darkMode ? darkTheme : lightTheme,
       setProfile,
       toggleFavorite: async (gameId) => {
+        const isFavorite = favorites.includes(gameId);
+
+        if (!supabase) {
+          setFavorites((current) =>
+            isFavorite
+              ? current.filter((id) => id !== gameId)
+              : [...current, gameId]
+          );
+          return;
+        }
+
         const { data } = await supabase.auth.getUser();
         const userId = data.user?.id;
-        const isFavorite = favorites.includes(gameId);
 
         if (!userId) {
           setFavorites((current) =>
@@ -217,16 +229,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         );
 
-        const { data } = await supabase.auth.getUser();
-        if (data.user?.id) {
-          const saveResult = await saveGameResult(
-            data.user.id,
-            gameId ?? "Unknown",
-            score,
-            result === "win",
-          );
-          if (saveResult.error) {
-            console.error("SAVE GAME RESULT ERROR:", saveResult.error);
+        if (supabase) {
+          const { data } = await supabase.auth.getUser();
+          if (data.user?.id) {
+            const saveResult = await saveGameResult(
+              data.user.id,
+              gameId ?? "Unknown",
+              score,
+              result === "win",
+            );
+            if (saveResult.error) {
+              console.error("SAVE GAME RESULT ERROR:", saveResult.error);
+            }
           }
         }
       },

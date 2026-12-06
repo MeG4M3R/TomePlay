@@ -14,44 +14,49 @@ export default function SignUpScreen() {
   const [error, setError] = useState("");
 
   const createAccount = async () => {
-  if (
-    !username.trim() ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-    password.length < 6
-  ) {
-    setError(
-      "Add a username, valid email, and password with at least 6 characters."
-    );
-    return;
-  }
+    if (
+      !username.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      password.length < 6
+    ) {
+      setError(
+        "Add a username, valid email, and password with at least 6 characters."
+      );
+      return;
+    }
 
-  setError("");
+    if (!supabase) {
+      setError("Account creation is unavailable until Supabase is configured.");
+      return;
+    }
 
-  const { data, error } = await supabase.auth.signUp({
-    email: email.trim(),
-    password,
-    options: {
-      data: {
-        username: username.trim(),
+    setError("");
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          username: username.trim(),
+        },
       },
-    },
-  });
-
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  if (data.user) {
-    setProfile({
-      username: username.trim(),
-      credential: email.trim(),
-      avatar: "🦊",
     });
 
-    router.replace("/(tabs)");
-  }
-};
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    if (data.user) {
+      setProfile({
+        username: username.trim(),
+        credential: email.trim(),
+        avatar: "🦊",
+      });
+
+      router.replace("/(tabs)");
+    }
+  };
 
   return (
     <Page scroll style={{ paddingHorizontal: 22, paddingBottom: 28 }}>
