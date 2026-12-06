@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { ActionButton, Field, Label, Page, Surface } from "@/components/ui";
 import { AuthBrand } from "@/components/AuthBrand";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
 
 export default function SignInScreen() {
   const { theme, setProfile } = useApp();
@@ -11,14 +12,34 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const signIn = () => {
-    if (!username.trim() || !password) {
-      setError("Enter your username and password to continue.");
-      return;
-    }
-    setProfile({ username: username.trim(), credential: "player@example.com", avatar: "🦊" });
+  const signIn = async () => {
+  if (!username.trim() || !password) {
+    setError("Enter your email and password to continue.");
+    return;
+  }
+
+  setError("");
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: username.trim(),
+    password,
+  });
+
+  if (error) {
+    setError(error.message);
+    return;
+  }
+
+  if (data.user) {
+    setProfile({
+      username: data.user.user_metadata?.username ?? "Player",
+      credential: data.user.email ?? "",
+      avatar: "🦊",
+    });
+
     router.replace("/(tabs)");
-  };
+  }
+};
 
   const guestLogin = () => {
     setProfile({ username: "Guest Player", credential: "Guest account", avatar: "🐻" });
@@ -38,11 +59,11 @@ export default function SignInScreen() {
             </Text>
           </View>
           <Field
-            label="Username"
+            label="Email"
             labelAlign="center"
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="Your username"
+            placeholder="you@example.com"
             value={username}
             onChangeText={setUsername}
             returnKeyType="next"

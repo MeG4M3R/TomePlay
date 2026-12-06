@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { ActionButton, Field, Label, Page, Surface } from "@/components/ui";
 import { AuthBrand } from "@/components/AuthBrand";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
 
 export default function SignUpScreen() {
   const { theme, setProfile } = useApp();
@@ -12,14 +13,45 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const createAccount = () => {
-    if (!username.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || password.length < 6) {
-      setError("Add a username, valid email, and password with at least 6 characters.");
-      return;
-    }
-    setProfile({ username: username.trim(), credential: email.trim(), avatar: "🦊" });
+  const createAccount = async () => {
+  if (
+    !username.trim() ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    password.length < 6
+  ) {
+    setError(
+      "Add a username, valid email, and password with at least 6 characters."
+    );
+    return;
+  }
+
+  setError("");
+
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: {
+        username: username.trim(),
+      },
+    },
+  });
+
+  if (error) {
+    setError(error.message);
+    return;
+  }
+
+  if (data.user) {
+    setProfile({
+      username: username.trim(),
+      credential: email.trim(),
+      avatar: "🦊",
+    });
+
     router.replace("/(tabs)");
-  };
+  }
+};
 
   return (
     <Page scroll style={{ paddingHorizontal: 22, paddingBottom: 28 }}>

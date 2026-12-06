@@ -8,6 +8,13 @@ import {
   type ReactNode,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "@/services/auth";
+import {
+  saveFavorite,
+  removeFavorite,
+  getFavorites,
+  saveGameResult,
+} from "@/services/database";
 
 type PlayerProfile = {
   username: string;
@@ -39,7 +46,7 @@ type AppContextValue = {
   darkMode: boolean;
   theme: AppTheme;
   setProfile: (profile: PlayerProfile) => void;
-  toggleFavorite: (gameId: string) => void;
+  toggleFavorite: (gameId: string) => Promise<void>;
   setVolume: (volume: number) => void;
   setDarkMode: (darkMode: boolean) => void;
   recordGame: (
@@ -47,7 +54,7 @@ type AppContextValue = {
     outcome: boolean | GameOutcome,
     duration: number,
     gameId?: string,
-  ) => void;
+  ) => Promise<void>;
 };
 
 const FAVORITES_KEY = "tomeplay-favorites";
@@ -109,9 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const savedFavorites = await AsyncStorage.getItem(
-          FAVORITES_KEY
-        );
+        const savedFavorites = await AsyncStorage.getItem(FAVORITES_KEY);
 
         if (savedFavorites !== null) {
           setFavorites(JSON.parse(savedFavorites));
@@ -121,6 +126,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         if (savedStats !== null) {
           setStats(JSON.parse(savedStats));
+        }
+
+        const { data } = await supabase.auth.getUser();
+        const userId = data.user?.id;
+
+        if (userId) {
+          const { data: favoritesData, error } = await getFavorites(userId);
+
+          if (error) {
+            console.error("LOAD FAVORITES ERROR:", error);
+          } else {
+            setFavorites(favoritesData.map((favorite) => favorite.game_id));
+          }
         }
       } catch (error) {
         console.error(error);
@@ -134,15 +152,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!loading) {
-      AsyncStorage.setItem(
-        FAVORITES_KEY,
-        JSON.stringify(favorites)
-      );
-
-      AsyncStorage.setItem(
-        STATS_KEY,
-        JSON.stringify(stats)
-      );
+      AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+      AsyncStorage.setItem(STATS_KEY, JSON.stringify(stats));
     }
   }, [favorites, stats, loading]);
 
@@ -156,21 +167,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
       darkMode,
       theme: darkMode ? darkTheme : lightTheme,
       setProfile,
-      toggleFavorite: (gameId) => {
-        setFavorites((current) =>
-          current.includes(gameId)
-            ? current.filter((id) => id !== gameId)
-            : [...current, gameId]
-        );
+      toggleFavorite: async (gameId) => {
+        const { data } = await supabase.auth.getUser();
+        const userId = data.user?.id;
+        const isFavorite = favorites.includes(gameId);
+
+        if (!userId) {
+          setFavorites((current) =>
+            isFavorite
+              ? current.filter((id) => id !== gameId)
+              : [...current, gameId]
+          );
+          return;
+        }
+
+        if (isFavorite) {
+          const result = await removeFavorite(userId, gameId);
+          if (result.error) {
+            console.error("REMOVE FAVORITE ERROR:", result.error);
+            return;
+          }
+          setFavorites((current) => current.filter((id) => id !== gameId));
+        } else {
+          const result = await saveFavorite(userId, gameId);
+          if (result.error) {
+            console.error("SAVE FAVORITE ERROR:", result.error);
+            return;
+          }
+          setFavorites((current) => [...current, gameId]);
+        }
+
       },
+
       setVolume,
       setDarkMode,
-      recordGame: (score, outcome, duration, gameId) => {
+      recordGame: async (score, outcome, duration, gameId) => {
         const result =
           outcome === true ? "win" : outcome === false ? "loss" : outcome;
 
         setStats((current) => updateStats(current, score, result, duration));
-
         setGameStats((current) =>
           current.map((game) =>
             game.id === gameId
@@ -181,6 +216,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : game,
           ),
         );
+
+        const { data } = await supabase.auth.getUser();
+        if (data.user?.id) {
+          const saveResult = await saveGameResult(
+            data.user.id,
+            gameId ?? "Unknown",
+            score,
+            result === "win",
+          );
+          if (saveResult.error) {
+            console.error("SAVE GAME RESULT ERROR:", saveResult.error);
+          }
+        }
       },
     }),
     [darkMode, favorites, profile, stats, gameStats, volume],

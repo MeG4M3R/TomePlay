@@ -1,3 +1,8 @@
+import { Pressable, Switch, Text, View } from "react-native";
+import { router } from "expo-router";
+import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
+import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -150,7 +155,15 @@ export default function ProfileScreen() {
     setSaved(true);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await supabase.auth.signOut();
+
+    setProfile({
+      username: "Player One",
+      credential: "player@example.com",
+      avatar: "🦊",
+    });
+
     router.replace("/sign-in");
   };
 
