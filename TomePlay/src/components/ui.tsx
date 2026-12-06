@@ -1,0 +1,301 @@
+import type { ReactNode } from "react";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  type PressableProps,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useApp } from "@/context/AppContext";
+import type { GameInfo } from "@/constants/games";
+
+export function Page({
+  children,
+  scroll = false,
+  style,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  style?: ViewStyle;
+}) {
+  const { theme } = useApp();
+  return (
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      style={{ flex: 1, backgroundColor: theme.background }}
+    >
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={[{ flexGrow: 1 }, style]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", flex: 1 }}>
+            {children}
+          </View>
+        </ScrollView>
+      ) : (
+        <View
+          style={[
+            { width: "100%", maxWidth: 560, alignSelf: "center", flex: 1 },
+            style,
+          ]}
+        >
+          {children}
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Label({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: object;
+}) {
+  const { theme } = useApp();
+  return (
+    <Text style={[{ color: theme.text, fontSize: 15 }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+export function Eyebrow({ children }: { children: ReactNode }) {
+  const { theme } = useApp();
+  return (
+    <Text
+      style={{
+        color: theme.accent,
+        fontSize: 10,
+        fontWeight: "800",
+        letterSpacing: 1.8,
+        textTransform: "uppercase",
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+export function TopBar({
+  title,
+  eyebrow,
+  back = false,
+  action,
+}: {
+  title: string;
+  eyebrow?: string;
+  back?: boolean;
+  action?: ReactNode;
+}) {
+  const { theme } = useApp();
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 22,
+        paddingTop: 14,
+        paddingBottom: 18,
+        gap: 12,
+      }}
+    >
+      {back ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => router.back()}
+          style={{
+            width: 40,
+            height: 40,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: 14,
+            backgroundColor: theme.surface,
+            borderWidth: 1,
+            borderColor: theme.border,
+          }}
+        >
+          <Text style={{ color: theme.text, fontSize: 21 }}>‹</Text>
+        </Pressable>
+      ) : null}
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
+        <Text style={{ color: theme.text, fontSize: 25, fontWeight: "800", marginTop: 2 }}>
+          {title}
+        </Text>
+      </View>
+      {action}
+    </View>
+  );
+}
+
+export function ActionButton({
+  title,
+  onPress,
+  kind = "primary",
+  style,
+}: {
+  title: string;
+  onPress: PressableProps["onPress"];
+  kind?: "primary" | "secondary" | "quiet";
+  style?: ViewStyle;
+}) {
+  const { theme } = useApp();
+  const primary = kind === "primary";
+  const quiet = kind === "quiet";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        {
+          minHeight: 52,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingHorizontal: 18,
+          borderRadius: 16,
+          backgroundColor: primary
+            ? theme.accent
+            : quiet
+              ? "transparent"
+              : theme.surfaceRaised,
+          borderWidth: quiet ? 0 : 1,
+          borderColor: primary ? theme.accent : theme.border,
+          opacity: pressed ? 0.82 : 1,
+        },
+        style,
+      ]}
+    >
+      <Text
+        style={{
+          color: primary ? "#FFFFFF" : quiet ? theme.muted : theme.text,
+          fontSize: 14,
+          fontWeight: "800",
+          letterSpacing: 0.3,
+        }}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function Field({
+  label,
+  ...props
+}: TextInputProps & { label: string }) {
+  const { theme } = useApp();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text
+        style={{
+          color: theme.muted,
+          fontSize: 11,
+          fontWeight: "800",
+          letterSpacing: 1,
+          textTransform: "uppercase",
+        }}
+      >
+        {label}
+      </Text>
+      <TextInput
+        placeholderTextColor={theme.muted}
+        selectionColor={theme.accent}
+        {...props}
+        style={[
+          {
+            minHeight: 52,
+            borderWidth: 1,
+            borderColor: theme.border,
+            borderRadius: 15,
+            paddingHorizontal: 15,
+            color: theme.text,
+            backgroundColor: theme.surface,
+            fontSize: 15,
+          },
+          props.style,
+        ]}
+      />
+    </View>
+  );
+}
+
+export function GameCard({ game }: { game: GameInfo }) {
+  const { theme, favorites } = useApp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(`/game/${game.id}`)}
+      style={({ pressed }) => ({
+        flex: 1,
+        minWidth: "46%",
+        padding: 14,
+        minHeight: 154,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: theme.border,
+        backgroundColor: theme.surface,
+        opacity: pressed ? 0.84 : 1,
+      })}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <View
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 14,
+            backgroundColor: theme.accentSoft,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: theme.accent, fontWeight: "900", fontSize: 20 }}>{game.icon}</Text>
+        </View>
+        <Text style={{ color: theme.muted, fontSize: 15 }}>
+          {favorites.includes(game.id) ? "♥" : "↗"}
+        </Text>
+      </View>
+      <Text style={{ color: theme.text, fontSize: 15, fontWeight: "800", marginTop: 14 }}>
+        {game.title}
+      </Text>
+      <Text style={{ color: theme.muted, fontSize: 11, marginTop: 4 }}>
+        {game.category}  ·  {game.duration}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function Surface({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: ViewStyle;
+}) {
+  const { theme } = useApp();
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+          borderWidth: 1,
+          borderRadius: 20,
+          padding: 16,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
