@@ -1,5 +1,18 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { darkTheme, lightTheme, type AppTheme } from "@/constants/theme";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  darkTheme,
+  lightTheme,
+  type AppTheme,
+} from "@/constants/theme";
 
 type PlayerProfile = {
   username: string;
@@ -27,28 +40,82 @@ type AppContextValue = {
   toggleFavorite: (gameId: string) => void;
   setVolume: (volume: number) => void;
   setDarkMode: (darkMode: boolean) => void;
-  recordGame: (score: number, won: boolean, duration: number) => void;
+  recordGame: (
+    score: number,
+    won: boolean,
+    duration: number
+  ) => void;
 };
+
+const FAVORITES_KEY = "tomeplay-favorites";
+const STATS_KEY = "tomeplay-stats";
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children }: { children: ReactNode }) {
+export function AppProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [profile, setProfile] = useState<PlayerProfile>({
     username: "Player One",
     credential: "player@example.com",
     avatar: "🦊",
   });
+
   const [stats, setStats] = useState<PlayerStats>({
-    gamesPlayed: 28,
-    wins: 18,
-    losses: 10,
-    playMinutes: 522,
-    bestScore: 680,
-    streak: 4,
+    gamesPlayed: 0,
+    wins: 0,
+    losses: 0,
+    playMinutes: 0,
+    bestScore: 0,
+    streak: 0,
   });
-  const [favorites, setFavorites] = useState(["tic-tac-toe", "2048", "quiz"]);
+
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [volume, setVolume] = useState(65);
   const [darkMode, setDarkMode] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const savedFavorites = await AsyncStorage.getItem(
+          FAVORITES_KEY
+        );
+
+        if (savedFavorites !== null) {
+          setFavorites(JSON.parse(savedFavorites));
+        }
+
+        const savedStats = await AsyncStorage.getItem(STATS_KEY);
+
+        if (savedStats !== null) {
+          setStats(JSON.parse(savedStats));
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (!loading) {
+      AsyncStorage.setItem(
+        FAVORITES_KEY,
+        JSON.stringify(favorites)
+      );
+
+      AsyncStorage.setItem(
+        STATS_KEY,
+        JSON.stringify(stats)
+      );
+    }
+  }, [favorites, stats, loading]);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -63,7 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFavorites((current) =>
           current.includes(gameId)
             ? current.filter((id) => id !== gameId)
-            : [...current, gameId],
+            : [...current, gameId]
         );
       },
       setVolume,
@@ -79,16 +146,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }));
       },
     }),
-    [darkMode, favorites, profile, stats, volume],
+    [darkMode, favorites, profile, stats, volume]
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+    </AppContext.Provider>
+  );
 }
 
 export function useApp() {
   const context = useContext(AppContext);
+
   if (!context) {
-    throw new Error("useApp must be used within AppProvider");
+    throw new Error(
+      "useApp must be used within AppProvider"
+    );
   }
+
   return context;
 }
