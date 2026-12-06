@@ -31,8 +31,8 @@ export const lightTheme: AppTheme = {
   border: "#E7DADD",
   text: "#21171A",
   muted: "#786A6E",
-  accent: "#D93B46",
-  accentSoft: "#FBE7E9",
+  accent: "#0F8A83",
+  accentSoft: "#DDF3F1",
   green: "#258A5C",
   gold: "#A96D13",
 };
