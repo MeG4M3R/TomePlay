@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, router } from "expo-router";
-import { Text, View } from "react-native";
-import { ActionButton, Eyebrow, Field, Label, Page, TopBar } from "@/components/ui";
+import { Pressable, Text, View } from "react-native";
+import { ActionButton, Field, Label, Page, Surface } from "@/components/ui";
+import { AuthBrand } from "@/components/AuthBrand";
 import { useApp } from "@/context/AppContext";
 
 export default function SignUpScreen() {
@@ -21,21 +22,37 @@ export default function SignUpScreen() {
   };
 
   return (
-    <Page scroll style={{ padding: 22, justifyContent: "center" }}>
-      <TopBar title="Create account" eyebrow="Your next break starts here" back />
-      <View style={{ padding: 4, paddingTop: 18, gap: 23 }}>
-        <View style={{ gap: 8 }}>
-          <Eyebrow>Join the table</Eyebrow>
-          <Text style={{ color: theme.text, fontSize: 31, fontWeight: "900" }}>
-            Make it yours.
-          </Text>
-          <Label style={{ color: theme.muted, lineHeight: 22 }}>
-            Save your favorites and keep your streak going.
-          </Label>
-        </View>
-        <View style={{ gap: 15 }}>
+    <Page scroll style={{ paddingHorizontal: 22, paddingBottom: 28 }}>
+      <View style={{ width: "100%", maxWidth: 430, alignSelf: "center" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to sign in"
+          onPress={() => router.replace("/sign-in")}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 14,
+            backgroundColor: theme.surface,
+            borderWidth: 1,
+            borderColor: theme.border,
+            alignItems: "center",
+            justifyContent: "center",
+            marginTop: 8,
+          }}
+        >
+          <Text style={{ color: theme.text, fontSize: 22 }}>‹</Text>
+        </Pressable>
+        <AuthBrand subtitle="Join the table and keep your favorite games close." />
+        <Surface style={{ gap: 17, padding: 20 }}>
+          <View style={{ alignItems: "center", gap: 5, marginBottom: 2 }}>
+            <Text style={{ color: theme.text, fontSize: 22, fontWeight: "900" }}>Create account</Text>
+            <Text style={{ color: theme.muted, fontSize: 13, textAlign: "center" }}>
+              Save your favorites and keep your streak going.
+            </Text>
+          </View>
           <Field
             label="Username"
+            labelAlign="center"
             placeholder="Pick a name"
             autoCapitalize="none"
             value={username}
@@ -43,6 +60,7 @@ export default function SignUpScreen() {
           />
           <Field
             label="Email"
+            labelAlign="center"
             placeholder="you@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -52,15 +70,16 @@ export default function SignUpScreen() {
           />
           <Field
             label="Password"
+            labelAlign="center"
             placeholder="At least 6 characters"
             secureTextEntry
             value={password}
             onChangeText={setPassword}
           />
-          {error ? <Text style={{ color: theme.accent, fontSize: 13 }}>{error}</Text> : null}
+          {error ? <Text style={{ color: theme.accent, fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
           <ActionButton title="Create account  →" onPress={createAccount} />
-        </View>
-        <View style={{ flexDirection: "row", justifyContent: "center", gap: 5 }}>
+        </Surface>
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 5, flexWrap: "wrap", marginTop: 18 }}>
           <Label style={{ color: theme.muted }}>Already have an account?</Label>
           <Link href="/sign-in" asChild>
             <Text style={{ color: theme.text, fontWeight: "800" }}>Sign in</Text>

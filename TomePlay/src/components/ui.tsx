@@ -197,8 +197,9 @@ export function ActionButton({
 
 export function Field({
   label,
+  labelAlign = "left",
   ...props
-}: TextInputProps & { label: string }) {
+}: TextInputProps & { label: string; labelAlign?: "left" | "center" }) {
   const { theme } = useApp();
   return (
     <View style={{ gap: 8 }}>
@@ -209,6 +210,7 @@ export function Field({
           fontWeight: "800",
           letterSpacing: 1,
           textTransform: "uppercase",
+          textAlign: labelAlign,
         }}
       >
         {label}

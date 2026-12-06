@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, router } from "expo-router";
 import { Text, View } from "react-native";
-import { ActionButton, Eyebrow, Field, Label, Page } from "@/components/ui";
+import { ActionButton, Field, Label, Page, Surface } from "@/components/ui";
+import { AuthBrand } from "@/components/AuthBrand";
 import { useApp } from "@/context/AppContext";
 
 export default function SignInScreen() {
@@ -25,36 +26,20 @@ export default function SignInScreen() {
   };
 
   return (
-    <Page scroll style={{ justifyContent: "center", padding: 24 }}>
-      <View style={{ gap: 28 }}>
-        <View style={{ gap: 14 }}>
-          <View
-            style={{
-              width: 58,
-              height: 58,
-              borderRadius: 19,
-              backgroundColor: theme.accent,
-              alignItems: "center",
-              justifyContent: "center",
-              shadowColor: theme.accent,
-              shadowOpacity: 0.28,
-              shadowRadius: 18,
-            }}
-          >
-            <Text style={{ color: "#FFFFFF", fontSize: 25, fontWeight: "900" }}>T</Text>
-          </View>
-          <Eyebrow>404 Name Not Found presents</Eyebrow>
-          <Text style={{ color: theme.text, fontSize: 40, fontWeight: "900", letterSpacing: -1.5 }}>
-            Tome<Text style={{ color: theme.accent }}>Play</Text>
-          </Text>
-          <Label style={{ color: theme.muted, fontSize: 15, lineHeight: 23 }}>
-            A little game for every kind of break.
-          </Label>
-        </View>
+    <Page scroll style={{ paddingHorizontal: 22, paddingBottom: 28 }}>
+      <View style={{ width: "100%", maxWidth: 430, alignSelf: "center", gap: 18 }}>
+        <AuthBrand subtitle="A little game for every kind of break." />
 
-        <View style={{ gap: 15 }}>
+        <Surface style={{ gap: 17, padding: 20 }}>
+          <View style={{ alignItems: "center", gap: 5, marginBottom: 2 }}>
+            <Text style={{ color: theme.text, fontSize: 22, fontWeight: "900" }}>Welcome back</Text>
+            <Text style={{ color: theme.muted, fontSize: 13, textAlign: "center" }}>
+              Sign in and get back to your next favorite game.
+            </Text>
+          </View>
           <Field
             label="Username"
+            labelAlign="center"
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="Your username"
@@ -64,6 +49,7 @@ export default function SignInScreen() {
           />
           <Field
             label="Password"
+            labelAlign="center"
             placeholder="Your password"
             secureTextEntry
             value={password}
@@ -71,24 +57,24 @@ export default function SignInScreen() {
             onSubmitEditing={signIn}
             returnKeyType="go"
           />
-          {error ? <Text style={{ color: theme.accent, fontSize: 13 }}>{error}</Text> : null}
-          <ActionButton title="Sign in  →" onPress={signIn} style={{ marginTop: 3 }} />
-        </View>
+          {error ? <Text style={{ color: theme.accent, fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
+          <ActionButton title="Sign in  →" onPress={signIn} style={{ marginTop: 2 }} />
+        </Surface>
 
-        <View style={{ flexDirection: "row", justifyContent: "center", gap: 5 }}>
+        <View style={{ flexDirection: "row", justifyContent: "center", gap: 5, flexWrap: "wrap" }}>
           <Label style={{ color: theme.muted }}>New around here?</Label>
           <Link href="/sign-up" asChild>
             <Text style={{ color: theme.text, fontWeight: "800" }}>Create account</Text>
           </Link>
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 6 }}>
           <View style={{ height: 1, flex: 1, backgroundColor: theme.border }} />
           <Text style={{ color: theme.muted, fontSize: 11, letterSpacing: 1 }}>OR</Text>
           <View style={{ height: 1, flex: 1, backgroundColor: theme.border }} />
         </View>
         <ActionButton title="Continue as a guest" kind="secondary" onPress={guestLogin} />
-        <Text style={{ color: theme.muted, fontSize: 11, textAlign: "center", marginTop: -17 }}>
+        <Text style={{ color: theme.muted, fontSize: 11, textAlign: "center", marginTop: -10 }}>
           No pressure. Just pick a game and play.
         </Text>
       </View>
