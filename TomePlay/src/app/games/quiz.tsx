@@ -1,120 +1,432 @@
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { router } from "expo-router";
-import { useApp } from "@/context/AppContext";
-import { ActionButton, Eyebrow, Page, Surface, TopBar } from "@/components/ui";
+import {
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { topics, type Question } from "../../constants/questions";
+import { useApp } from "../../context/AppContext";
 
-const questions = [
-  { prompt: "Which planet has the most moons?", choices: ["Mars", "Saturn", "Venus", "Mercury"], answer: 1 },
-  { prompt: "What is the only mammal that can truly fly?", choices: ["Flying squirrel", "Sugar glider", "Bat", "Colugo"], answer: 2 },
-  { prompt: "How many sides does a dodecagon have?", choices: ["10", "11", "12", "14"], answer: 2 },
-  { prompt: "Which ocean is the largest?", choices: ["Atlantic", "Indian", "Arctic", "Pacific"], answer: 3 },
-  { prompt: "What is the chemical symbol for gold?", choices: ["Ag", "Au", "Gd", "Go"], answer: 1 },
-];
+type Round = {
+  topic: string;
+  questions: Question[];
+};
 
-export default function QuizScreen() {
-  const { theme, stats, recordGame } = useApp();
+const TOTAL_ROUNDS = 3;
+const TOTAL_QUESTIONS = 6;
+const POINTS_PER_ANSWER = 350;
+const createRounds = (difficulty: string) => {
+  const availableTopics = [...topics];
+  const rounds: Round[] = [];
+
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    // Randomly choose a topic and remove it
+    const topicIndex = Math.floor(Math.random() * availableTopics.length);
+    const topic = availableTopics[topicIndex];
+    availableTopics.splice(topicIndex, 1);
+    // Choose the appropriate difficulty
+    let availableQuestions = [...topic.questions];
+
+    if (difficulty === "easy") {
+      availableQuestions = topic.questions.slice(0, 4);
+    } else if (difficulty === "medium") {
+      availableQuestions = topic.questions.slice(1, 6);
+    } else if (difficulty === "hard") {
+      availableQuestions = topic.questions.slice(3, 7);
+    }
+
+    const selectedQuestions: Question[] = [];
+    // Randomly select two different questions.
+    for (let j = 0; j < 2; j++) {
+      const questionIndex = Math.floor(
+        Math.random() * availableQuestions.length,
+      );
+
+      selectedQuestions.push(availableQuestions[questionIndex]);
+      availableQuestions.splice(questionIndex, 1);
+    }
+
+    rounds.push({
+      topic: topic.name,
+      questions: selectedQuestions,
+    });
+  }
+
+  return rounds;
+};
+
+const Quiz = () => {
+  const insets = useSafeAreaInsets();
+  const { difficulty } = useLocalSearchParams<{
+    difficulty?: string;
+  }>();
+  const { gameStats, recordGame } = useApp();
+  const bestScore =
+    gameStats.find((game) => game.id === "quiz")?.stats.bestScore ?? 0;
+  const level = difficulty || "medium";
+  const [rounds] = useState<Round[]>(() => createRounds(level));
+  const [roundIndex, setRoundIndex] = useState(0);
   const [questionIndex, setQuestionIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [showTopic, setShowTopic] = useState(true);
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const [correct, setCorrect] = useState(0);
-  const question = questions[questionIndex];
-  const currentScore = correct * 350;
-
-  const nextQuestion = () => {
-    const nextCorrect = correct + (selected === question.answer ? 1 : 0);
-    if (questionIndex === questions.length - 1) {
-      const score = nextCorrect * 350;
-      const won = nextCorrect >= 3;
-      recordGame(score, won, 3);
-      router.replace({
-        pathname: "/game/game-over",
-        params: {
-          id: "quiz",
-          outcome: won ? "win" : "loss",
-          score: String(score),
-          duration: "3",
-          highScore: String(score > stats.bestScore),
-        },
-      });
+  const [startTime] = useState(Date.now());
+  const currentRound = rounds[roundIndex];
+  const currentQuestion = currentRound.questions[questionIndex];
+  const questionNumber = roundIndex * 2 + questionIndex + 1;
+  const progress =
+    ((questionNumber - 1 + (submitted ? 1 : 0)) / TOTAL_QUESTIONS) * 100;
+  const selectAnswer = (answer: string) => {
+    if (!submitted) {
+      setSelectedAnswer(answer);
+    }
+  };
+  const submitAnswer = () => {
+    if (selectedAnswer === null || submitted) {
       return;
     }
-    setCorrect(nextCorrect);
-    setQuestionIndex((index) => index + 1);
-    setSelected(null);
+
+    if (selectedAnswer === currentQuestion.answer) {
+      setCorrect((current) => current + 1);
+    }
+    setSubmitted(true);
+  };
+
+  const nextQuestion = () => {
+    if (!submitted) return;
+
+    // Move to the second question
+    if (questionIndex === 0) {
+      setQuestionIndex(1);
+    }
+    // Move to next topic
+    else if (roundIndex < TOTAL_ROUNDS - 1) {
+      setRoundIndex((current) => current + 1);
+      setQuestionIndex(0);
+      setShowTopic(true);
+    }
+
+    // User answered all the questions
+    else {
+      finishGame();
+      return;
+    }
+
+    setSelectedAnswer(null);
+    setSubmitted(false);
+  };
+
+  const finishGame = () => {
+    const score = correct * POINTS_PER_ANSWER;
+    const won = correct >= 4;
+    const duration = Math.max(1, Math.ceil((Date.now() - startTime) / 60000));
+
+    recordGame(score, won ? "win" : "loss", duration, "quiz");
+
+    router.replace({
+      pathname: "/game/game-over",
+      params: {
+        id: "quiz",
+        outcome: won ? "win" : "loss",
+        score: String(score),
+        duration: String(duration),
+        highScore: String(score > bestScore),
+        difficulty: level,
+        mode: "bot",
+        correct: String(correct),
+        total: String(TOTAL_QUESTIONS),
+      },
+    });
   };
 
   return (
-    <Page scroll>
-      <TopBar title="Quick Quiz" eyebrow="A little trivia break" back />
-      <View style={{ paddingHorizontal: 20, paddingBottom: 26, gap: 18 }}>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          {questions.map((item, index) => (
-            <View
-              key={item.prompt}
-              style={{
-                height: 5,
-                flex: 1,
-                borderRadius: 5,
-                backgroundColor: index <= questionIndex ? theme.accent : theme.surfaceRaised,
-              }}
-            />
-          ))}
+    <View
+      style={[
+        styles.screen,
+        {
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
+    >
+      <StatusBar barStyle="dark-content" />
+
+      <ScrollView contentContainerStyle={styles.content}>
+        <Pressable onPress={() => router.back()}>
+          <Text style={styles.back}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title}>Quiz</Text>
+        <Text style={styles.subtitle}>Difficulty: {level}</Text>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>
+            Topic {roundIndex + 1} of {TOTAL_ROUNDS}
+          </Text>
+
+          <Text style={styles.score}>
+            Score: {correct}/{TOTAL_QUESTIONS}
+          </Text>
         </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Eyebrow>Question {questionIndex + 1} of {questions.length}</Eyebrow>
-          <Text style={{ color: theme.muted, fontSize: 12, fontWeight: "700" }}>✦ {currentScore} pts</Text>
+
+        <View style={styles.progressBar}>
+          <View style={[styles.progressFill, { width: `${progress}%` }]} />
         </View>
-        <Surface style={{ minHeight: 145, justifyContent: "center", gap: 9 }}>
-          <Text style={{ fontSize: 27 }}>💡</Text>
-          <Text style={{ color: theme.text, fontSize: 22, lineHeight: 29, fontWeight: "900" }}>{question.prompt}</Text>
-        </Surface>
-        <View style={{ gap: 10 }}>
-          {question.choices.map((choice, index) => {
-            const isSelected = selected === index;
-            const isCorrect = selected !== null && index === question.answer;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                key={choice}
-                onPress={() => selected === null && setSelected(index)}
-                style={{
-                  minHeight: 58,
-                  paddingHorizontal: 15,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 12,
-                  borderRadius: 16,
-                  backgroundColor: isCorrect ? theme.green + "20" : isSelected ? theme.accentSoft : theme.surface,
-                  borderWidth: 1,
-                  borderColor: isCorrect ? theme.green : isSelected ? theme.accent : theme.border,
-                }}
-              >
-                <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: theme.surfaceRaised }}>
-                  <Text style={{ color: theme.muted, fontSize: 12, fontWeight: "900" }}>{String.fromCharCode(65 + index)}</Text>
-                </View>
-                <Text style={{ flex: 1, color: theme.text, fontSize: 14, fontWeight: "700" }}>{choice}</Text>
-                {isCorrect ? <Text style={{ color: theme.green, fontWeight: "900" }}>✓</Text> : null}
-                {isSelected && !isCorrect ? <Text style={{ color: theme.accent, fontWeight: "900" }}>×</Text> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-        {selected !== null ? (
-          <Surface style={{ gap: 9 }}>
-            <Eyebrow>{selected === question.answer ? "That's right!" : "Not quite"}</Eyebrow>
-            <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 20 }}>
-              {selected === question.answer
-                ? "Nice one. Keep that streak alive."
-                : `The answer was ${question.choices[question.answer]}. There's always the next one.`}
+
+        {showTopic ? (
+          <View style={styles.topicIntro}>
+            <Text style={styles.topicNumber}>Topic {roundIndex + 1}!</Text>
+            <Text style={styles.topicTitle}>{currentRound.topic}!</Text>
+            <Text style={styles.hint}>2 questions</Text>
+
+            <Pressable
+              style={styles.button}
+              onPress={() => setShowTopic(false)}
+            >
+              <Text style={styles.buttonText}>Start topic</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.questionContainer}>
+            <Text style={styles.topic}>{currentRound.topic}</Text>
+            <Text style={styles.questionNumber}>
+              Question {questionNumber} of {TOTAL_QUESTIONS}
             </Text>
-          </Surface>
-        ) : null}
-        <ActionButton
-          title={questionIndex === questions.length - 1 ? "See my score  →" : "Next question  →"}
-          onPress={selected === null ? undefined : nextQuestion}
-          style={{ opacity: selected === null ? 0.45 : 1 }}
-        />
-      </View>
-    </Page>
+            <Text style={styles.question}>{currentQuestion.prompt}</Text>
+
+            {currentQuestion.choices.map((choice) => {
+              const isSelected = selectedAnswer === choice;
+
+              const isCorrect = submitted && choice === currentQuestion.answer;
+
+              const isIncorrect =
+                submitted && isSelected && choice !== currentQuestion.answer;
+
+              return (
+                <Pressable
+                  key={choice}
+                  disabled={submitted}
+                  onPress={() => selectAnswer(choice)}
+                  style={[
+                    styles.answer,
+                    isSelected && styles.selectedAnswer,
+                    isCorrect && styles.correctAnswer,
+                    isIncorrect && styles.incorrectAnswer,
+                  ]}
+                >
+                  <Text style={styles.answerText}>
+                    {choice}
+                    {isCorrect ? " ✔️" : ""}
+                    {isIncorrect ? " ✖️" : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
+
+            {submitted && (
+              <Text
+                style={[
+                  styles.feedback,
+                  {
+                    color:
+                      selectedAnswer === currentQuestion.answer
+                        ? "#00695C"
+                        : "#C62828",
+                  },
+                ]}
+              >
+                {selectedAnswer === currentQuestion.answer
+                  ? "Correct!"
+                  : "Incorrect!"}
+              </Text>
+            )}
+
+            {!submitted ? (
+              <Pressable
+                disabled={selectedAnswer === null}
+                onPress={submitAnswer}
+                style={[
+                  styles.button,
+                  selectedAnswer === null && styles.disabledButton,
+                ]}
+              >
+                <Text style={styles.buttonText}>Submit answer</Text>
+              </Pressable>
+            ) : (
+              <Pressable style={styles.button} onPress={nextQuestion}>
+                <Text style={styles.buttonText}>
+                  {questionNumber === TOTAL_QUESTIONS
+                    ? "See results"
+                    : questionIndex === 1
+                      ? "Next topic"
+                      : "Next question"}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
-}
+};
+
+export default Quiz;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  content: {
+    padding: 20,
+    gap: 14,
+  },
+  back: {
+    color: "#00897B",
+    fontSize: 18,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: "#203333",
+  },
+  topicIntro: {
+    paddingVertical: 70,
+    gap: 20,
+  },
+  topicNumber: {
+    fontSize: 26,
+    color: "#647777",
+    textAlign: "center",
+    fontWeight: "bold",
+  },
+  topicTitle: {
+    fontSize: 36,
+    color: "#00897B",
+    textAlign: "center",
+    fontWeight: "bold",
+  },
+  questionContainer: {
+    gap: 16,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: "#647777",
+    textTransform: "capitalize",
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  label: {
+    fontSize: 14,
+    color: "#203333",
+  },
+  score: {
+    color: "#00897B",
+    fontSize: 15,
+    fontWeight: "bold",
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: "#D4E5E3",
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: "#00897B",
+  },
+  topic: {
+    color: "#00897B",
+    fontSize: 25,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginTop: 12,
+  },
+  hint: {
+    color: "#647777",
+    textAlign: "center",
+    fontSize: 13,
+  },
+  questionCard: {
+    flex: 1,
+    minWidth: 0,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#D4E5E3",
+    borderRadius: 8,
+    gap: 10,
+  },
+  question: {
+    color: "#203333",
+    fontSize: 24,
+    fontWeight: "bold",
+    marginVertical: 16,
+  },
+  questionNumber: {
+    color: "#647777",
+    fontSize: 14,
+    textAlign: "center",
+  },
+  answer: {
+    minHeight: 60,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#D4E5E3",
+    borderRadius: 6,
+    padding: 16,
+    backgroundColor: "#FFFFFF",
+  },
+  answerText: {
+    color: "#203333",
+    fontSize: 18,
+    textAlign: "center",
+  },
+  selectedAnswer: {
+    backgroundColor: "#E0F2F1",
+    borderColor: "#00897B",
+  },
+  correctAnswer: {
+    backgroundColor: "#D4F0E9",
+    borderColor: "#00897B",
+  },
+  incorrectAnswer: {
+    backgroundColor: "#FDE8E8",
+    borderColor: "#C62828",
+  },
+  feedback: {
+    fontSize: 14,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  button: {
+    backgroundColor: "#00897B",
+    padding: 18,
+    borderRadius: 8,
+    marginTop: 10,
+  },
+  disabledButton: {
+    opacity: 0.4,
+  },
+  buttonText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  personalBest: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderColor: "#D4E5E3",
+    paddingTop: 16,
+    marginTop: 12,
+  },
+});
