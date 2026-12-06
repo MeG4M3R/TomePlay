@@ -10,12 +10,12 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { AppTheme } from "../../constants/theme";
 
 const finishLine = 1000;
 const playerSpeed = 10;
 const updateSpeed = 150;
 const carNames = ["YOU", "CPU 1", "CPU 2", "CPU 3"];
-const carColors = ["#00897B", "#E85858", "#E7B83E", "#478BD1"];
 const speedRanges = {
   easy: { min: 4, max: 15 },
   medium: { min: 8, max: 20 },
@@ -23,6 +23,9 @@ const speedRanges = {
 };
 export default function RacingScreen() {
   const insets = useSafeAreaInsets();
+  const { gameStats, recordGame, theme, darkMode } = useApp();
+  const styles = createStyles(theme);
+  const carColors = [theme.accent, "#E85858", "#E7B83E", "#478BD1"];
 
   const { difficulty } = useLocalSearchParams<{
     difficulty?: string;
@@ -31,8 +34,6 @@ export default function RacingScreen() {
   function randomSpeed(min: number, max: number) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
-
-  const { gameStats, recordGame } = useApp();
 
   const bestScore =
     gameStats.find((game) => game.id === "racing")?.stats.bestScore ?? 0;
@@ -144,7 +145,7 @@ export default function RacingScreen() {
         },
       ]}
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={darkMode ? "light-content" : "dark-content"} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable onPress={() => router.back()}>
@@ -219,32 +220,32 @@ export default function RacingScreen() {
     </View>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.background,
   },
   content: {
     padding: 20,
     gap: 12,
   },
   back: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 18,
   },
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   subtitle: {
     fontSize: 16,
-    color: "#647777",
+    color: theme.muted,
     textTransform: "capitalize",
   },
   instructions: {
     fontSize: 15,
-    color: "#203333",
+    color: theme.text,
     marginBottom: 10,
   },
   track: {
@@ -304,20 +305,20 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: "#203333",
+    color: theme.text,
   },
   progressBar: {
     height: 8,
-    backgroundColor: "#D4E5E3",
+    backgroundColor: theme.border,
     borderRadius: 4,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
   },
   button: {
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
     paddingVertical: 22,
     borderRadius: 8,
     marginTop: 12,
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   hint: {
-    color: "#647777",
+    color: theme.muted,
     textAlign: "center",
     fontSize: 14,
   },
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
     paddingTop: 16,
     marginTop: 12,
   },

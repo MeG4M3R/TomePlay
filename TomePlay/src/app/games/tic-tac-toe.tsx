@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../../context/AppContext";
+import type { AppTheme } from "../../constants/theme";
 
 type BoardCell = "X" | "O" | null;
 
@@ -141,7 +142,8 @@ const TicTacToe = () => {
     mode?: string;
   }>();
 
-  const { gameStats, recordGame } = useApp();
+  const { gameStats, recordGame, theme, darkMode } = useApp();
+  const styles = createStyles(theme);
 
   const bestScore =
     gameStats.find((game) => game.id === "tic-tac-toe")?.stats.bestScore ?? 0;
@@ -244,7 +246,7 @@ const TicTacToe = () => {
         },
       ]}
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={darkMode ? "light-content" : "dark-content"} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable onPress={() => router.back()}>
@@ -316,27 +318,27 @@ const TicTacToe = () => {
 
 export default TicTacToe;
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.background,
   },
   content: {
     padding: 20,
     gap: 16,
   },
   back: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 18,
   },
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   subtitle: {
     fontSize: 15,
-    color: "#647777",
+    color: theme.muted,
     textTransform: "capitalize",
   },
   players: {
@@ -345,7 +347,7 @@ const styles = StyleSheet.create({
   },
   player: {
     flex: 1,
-    backgroundColor: "#F0F7F7",
+    backgroundColor: theme.surface,
     alignItems: "center",
     padding: 16,
     borderRadius: 6,
@@ -353,21 +355,21 @@ const styles = StyleSheet.create({
   playerX: {
     fontSize: 34,
     fontWeight: "bold",
-    color: "#00897B",
+    color: theme.accent,
   },
   playerO: {
     fontSize: 34,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   label: {
     fontSize: 15,
-    color: "#203333",
+    color: theme.text,
   },
   message: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#00897B",
+    color: theme.accent,
     textAlign: "center",
     marginVertical: 12,
   },
@@ -387,32 +389,32 @@ const styles = StyleSheet.create({
   },
   rightBorder: {
     borderRightWidth: 3,
-    borderColor: "#B1CFCA",
+    borderColor: theme.border,
   },
   bottomBorder: {
     borderBottomWidth: 3,
-    borderColor: "#B1CFCA",
+    borderColor: theme.border,
   },
   winningSquare: {
-    backgroundColor: "#D4F0E9",
+    backgroundColor: theme.accentSoft,
   },
   BoardCell: {
     fontSize: 65,
     fontWeight: "bold",
   },
   x: {
-    color: "#00897B",
+    color: theme.accent,
   },
   o: {
-    color: "#203333",
+    color: theme.text,
   },
   hint: {
-    color: "#647777",
+    color: theme.muted,
     textAlign: "center",
     marginTop: 12,
   },
   button: {
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
     padding: 18,
     borderRadius: 8,
     marginTop: 8,

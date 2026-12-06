@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getGame } from "../../constants/games";
 import { useApp } from "../../context/AppContext";
+import type { AppTheme } from "../../constants/theme";
 
 const GameOver = () => {
   const insets = useSafeAreaInsets();
@@ -36,7 +37,8 @@ const GameOver = () => {
     total?: string;
   }>();
 
-  const { gameStats } = useApp();
+  const { gameStats, theme, darkMode } = useApp();
+  const styles = createStyles(theme);
   const game = getGame(id);
   const stats = gameStats.find((game) => game.id === id)?.stats;
   const gamesPlayed = stats?.gamesPlayed ?? 0;
@@ -84,7 +86,7 @@ const GameOver = () => {
         },
       ]}
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={darkMode ? "light-content" : "dark-content"} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.heading}>
@@ -169,10 +171,10 @@ const GameOver = () => {
 
 export default GameOver;
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.background,
   },
   content: {
     padding: 20,
@@ -189,21 +191,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#00897B",
+    color: theme.accent,
   },
   gameName: {
     fontSize: 20,
-    color: "#203333",
+    color: theme.text,
   },
   subtitle: {
     fontSize: 15,
-    color: "#647777",
+    color: theme.muted,
     textTransform: "capitalize",
   },
   scoreBox: {
-    backgroundColor: "#F0F7F7",
+    backgroundColor: theme.surface,
     borderWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
     borderRadius: 8,
     padding: 20,
     alignItems: "center",
@@ -212,17 +214,17 @@ const styles = StyleSheet.create({
   score: {
     fontSize: 44,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   personalBest: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 16,
     fontWeight: "bold",
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
     marginTop: 14,
   },
   statRow: {
@@ -231,19 +233,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 9,
     borderBottomWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
   },
   label: {
     fontSize: 15,
-    color: "#647777",
+    color: theme.muted,
   },
   value: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   button: {
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
     padding: 18,
     borderRadius: 8,
     marginTop: 16,
@@ -256,12 +258,12 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: "#00897B",
+    borderColor: theme.accent,
     borderRadius: 8,
     padding: 18,
   },
   secondaryButtonText: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 16,
     fontWeight: "bold",
     textAlign: "center",

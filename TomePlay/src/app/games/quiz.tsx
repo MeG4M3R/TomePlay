@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { topics, type Question } from "../../constants/questions";
 import { useApp } from "../../context/AppContext";
+import type { AppTheme } from "../../constants/theme";
 
 type Round = {
   topic: string;
@@ -65,7 +66,8 @@ const Quiz = () => {
   const { difficulty } = useLocalSearchParams<{
     difficulty?: string;
   }>();
-  const { gameStats, recordGame } = useApp();
+  const { gameStats, recordGame, theme, darkMode } = useApp();
+  const styles = createStyles(theme);
   const bestScore =
     gameStats.find((game) => game.id === "quiz")?.stats.bestScore ?? 0;
   const level = difficulty || "medium";
@@ -155,7 +157,7 @@ const Quiz = () => {
         },
       ]}
     >
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={darkMode ? "light-content" : "dark-content"} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable onPress={() => router.back()}>
@@ -235,8 +237,8 @@ const Quiz = () => {
                   {
                     color:
                       selectedAnswer === currentQuestion.answer
-                        ? "#00695C"
-                        : "#C62828",
+                        ? theme.green
+                        : theme.danger,
                   },
                 ]}
               >
@@ -277,23 +279,23 @@ const Quiz = () => {
 
 export default Quiz;
 
-const styles = StyleSheet.create({
+const createStyles = (theme: AppTheme) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.background,
   },
   content: {
     padding: 20,
     gap: 14,
   },
   back: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 18,
   },
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#203333",
+    color: theme.text,
   },
   topicIntro: {
     paddingVertical: 70,
@@ -301,13 +303,13 @@ const styles = StyleSheet.create({
   },
   topicNumber: {
     fontSize: 26,
-    color: "#647777",
+    color: theme.muted,
     textAlign: "center",
     fontWeight: "bold",
   },
   topicTitle: {
     fontSize: 36,
-    color: "#00897B",
+    color: theme.accent,
     textAlign: "center",
     fontWeight: "bold",
   },
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: "#647777",
+    color: theme.muted,
     textTransform: "capitalize",
   },
   row: {
@@ -326,32 +328,32 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: "#203333",
+    color: theme.text,
   },
   score: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 15,
     fontWeight: "bold",
   },
   progressBar: {
     height: 8,
-    backgroundColor: "#D4E5E3",
+    backgroundColor: theme.border,
     borderRadius: 4,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
   },
   topic: {
-    color: "#00897B",
+    color: theme.accent,
     fontSize: 25,
     fontWeight: "bold",
     textAlign: "center",
     marginTop: 12,
   },
   hint: {
-    color: "#647777",
+    color: theme.muted,
     textAlign: "center",
     fontSize: 13,
   },
@@ -360,18 +362,18 @@ const styles = StyleSheet.create({
     minWidth: 0,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
     borderRadius: 8,
     gap: 10,
   },
   question: {
-    color: "#203333",
+    color: theme.text,
     fontSize: 24,
     fontWeight: "bold",
     marginVertical: 16,
   },
   questionNumber: {
-    color: "#647777",
+    color: theme.muted,
     fontSize: 14,
     textAlign: "center",
   },
@@ -379,27 +381,27 @@ const styles = StyleSheet.create({
     minHeight: 60,
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
     borderRadius: 6,
     padding: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.surface,
   },
   answerText: {
-    color: "#203333",
+    color: theme.text,
     fontSize: 18,
     textAlign: "center",
   },
   selectedAnswer: {
-    backgroundColor: "#E0F2F1",
-    borderColor: "#00897B",
+    backgroundColor: theme.accentSoft,
+    borderColor: theme.accent,
   },
   correctAnswer: {
-    backgroundColor: "#D4F0E9",
-    borderColor: "#00897B",
+    backgroundColor: theme.accentSoft,
+    borderColor: theme.accent,
   },
   incorrectAnswer: {
-    backgroundColor: "#FDE8E8",
-    borderColor: "#C62828",
+    backgroundColor: theme.dangerSoft,
+    borderColor: theme.danger,
   },
   feedback: {
     fontSize: 14,
@@ -407,7 +409,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   button: {
-    backgroundColor: "#00897B",
+    backgroundColor: theme.accent,
     padding: 18,
     borderRadius: 8,
     marginTop: 10,
@@ -425,7 +427,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 1,
-    borderColor: "#D4E5E3",
+    borderColor: theme.border,
     paddingTop: 16,
     marginTop: 12,
   },
