@@ -17,7 +17,7 @@ export default function DiscoverScreen() {
         (game) =>
           (activeFilter === "All" || game.category === activeFilter) &&
           game.title.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
+      ).sort((a, b) => Number(Boolean(b.route)) - Number(Boolean(a.route))),
     [activeFilter, search],
   );
 
