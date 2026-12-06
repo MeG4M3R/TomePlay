@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -78,7 +78,11 @@ const Quiz = () => {
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [correct, setCorrect] = useState(0);
-  const [startTime] = useState(Date.now());
+  const startTime = useRef(0);
+
+  useEffect(() => {
+    startTime.current = Date.now();
+  }, []);
   const currentRound = rounds[roundIndex];
   const currentQuestion = currentRound.questions[questionIndex];
   const questionNumber = roundIndex * 2 + questionIndex + 1;
@@ -127,7 +131,10 @@ const Quiz = () => {
   const finishGame = () => {
     const score = correct * POINTS_PER_ANSWER;
     const won = correct >= 4;
-    const duration = Math.max(1, Math.ceil((Date.now() - startTime) / 60000));
+    const duration = Math.max(
+      1,
+      Math.ceil((Date.now() - startTime.current) / 60000),
+    );
 
     recordGame(score, won ? "win" : "loss", duration, "quiz");
 

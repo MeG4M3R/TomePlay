@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -154,7 +154,11 @@ const TicTacToe = () => {
   const [board, setBoard] = useState<BoardCell[]>(Array(9).fill(null));
 
   const [turn, setTurn] = useState<"X" | "O">("X");
-  const [startTime, setStartTime] = useState(Date.now());
+  const startTime = useRef(0);
+
+  useEffect(() => {
+    startTime.current = Date.now();
+  }, []);
 
   const result = getResult(board);
   const winningLine = getWinningLine(board);
@@ -187,7 +191,7 @@ const TicTacToe = () => {
   const restartGame = () => {
     setBoard(Array(9).fill(null));
     setTurn("X");
-    setStartTime(Date.now());
+    startTime.current = Date.now();
   };
 
   const finishGame = () => {
@@ -197,7 +201,10 @@ const TicTacToe = () => {
 
     const score = result === "X" ? 900 : result === "draw" ? 350 : 100;
 
-    const duration = Math.max(1, Math.ceil((Date.now() - startTime) / 60000));
+    const duration = Math.max(
+      1,
+      Math.ceil((Date.now() - startTime.current) / 60000),
+    );
 
     recordGame(
       score,
