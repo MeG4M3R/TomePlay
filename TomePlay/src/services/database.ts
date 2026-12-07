@@ -1,7 +1,6 @@
 import { supabase } from "./auth";
 
 export type GameOutcome = "win" | "loss" | "draw";
-
 export type GameResult = {
   id: string;
   game_name: string;
@@ -12,34 +11,34 @@ export type GameResult = {
   played_at: string;
 };
 
-function getClient() {
+const getClient = () => {
   if (!supabase) {
     throw new Error("Supabase is not configured.");
   }
 
   return supabase;
-}
+};
 
-export async function getFavorites(userId: string) {
+export const getFavorites = async (userId: string) => {
   return getClient().from("favorites").select("game_id").eq("user_id", userId);
-}
+};
 
-export async function saveFavorite(userId: string, gameId: string) {
+export const saveFavorite = async (userId: string, gameId: string) => {
   return getClient().from("favorites").insert({
     user_id: userId,
     game_id: gameId,
   });
-}
+};
 
-export async function removeFavorite(userId: string, gameId: string) {
+export const removeFavorite = async (userId: string, gameId: string) => {
   return getClient()
     .from("favorites")
     .delete()
     .eq("user_id", userId)
     .eq("game_id", gameId);
-}
+};
 
-export async function saveGameResult(
+export const saveGameResult = async (
   userId: string,
   gameName: string,
   score: number,
@@ -47,9 +46,16 @@ export async function saveGameResult(
   duration = 0,
   difficulty?: string,
   mode?: string,
-) {
-  const result =
-    typeof outcome === "boolean" ? (outcome ? "win" : "loss") : outcome;
+) => {
+  let result: GameOutcome;
+
+  if (outcome === true) {
+    result = "win";
+  } else if (outcome === false) {
+    result = "loss";
+  } else {
+    result = outcome;
+  }
 
   return getClient()
     .from("game_results")
@@ -63,13 +69,14 @@ export async function saveGameResult(
       difficulty: difficulty ?? null,
       game_mode: mode ?? null,
     });
-}
+};
 
-export async function getGameResults(userId: string) {
+export const getGameResults = async (userId: string) => {
   const rows: GameResult[] = [];
   const pageSize = 500;
+  let start = 0;
 
-  for (let start = 0; ; start += pageSize) {
+  while (true) {
     const { data, error } = await getClient()
       .from("game_results")
       .select("id, game_name, score, won, outcome, duration_minutes, played_at")
@@ -82,10 +89,14 @@ export async function getGameResults(userId: string) {
       return { data: null, error };
     }
 
-    rows.push(...(data as GameResult[]));
+    for (const row of data) {
+      rows.push(row as GameResult);
+    }
 
     if (data.length < pageSize) {
       return { data: rows, error: null };
     }
+
+    start += pageSize;
   }
-}
+};
