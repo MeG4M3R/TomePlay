@@ -183,7 +183,7 @@ function addResult(
 export function AppProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
 
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(Boolean(supabase));
 
   const [account, setAccount] = useState<AccountData>(() => emptyAccount(null));
 
@@ -206,7 +206,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) {
-      setAuthLoading(false);
       return;
     }
 
