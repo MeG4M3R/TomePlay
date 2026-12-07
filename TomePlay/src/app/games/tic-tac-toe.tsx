@@ -49,89 +49,73 @@ const getResult = (board: BoardCell[]) => {
   return null;
 };
 
-const minimax = (board: BoardCell[], computerTurn: boolean): number => {
-  const result = getResult(board);
-
-  if (result === "O") {
-    return 1;
-  }
-
-  if (result === "X") {
-    return -1;
-  }
-
-  if (result === "draw") {
-    return 0;
-  }
-
-  let bestScore = computerTurn ? -2 : 2;
-
+const findWinningMove = (board: BoardCell[], mark: "X" | "O") => {
   for (let i = 0; i < board.length; i++) {
     if (board[i] === null) {
       const testBoard = [...board];
+      testBoard[i] = mark;
 
-      testBoard[i] = computerTurn ? "O" : "X";
-
-      const score = minimax(testBoard, !computerTurn);
-
-      if (computerTurn && score > bestScore) {
-        bestScore = score;
-      }
-
-      if (!computerTurn && score < bestScore) {
-        bestScore = score;
+      if (getResult(testBoard) === mark) {
+        return i;
       }
     }
   }
 
-  return bestScore;
+  return -1;
 };
 
 const getComputerMove = (board: BoardCell[], difficulty: string) => {
-  let accuracy = 0.6;
+  const available: number[] = [];
 
-  if (difficulty === "easy") {
-    accuracy = 0.2;
-  } else if (difficulty === "hard") {
-    accuracy = 0.97;
-  }
-
-  const moves: { index: number; score: number }[] = [];
-
-  let bestScore = -2;
-
-  // Calculate the score of every available move
   for (let i = 0; i < board.length; i++) {
     if (board[i] === null) {
-      const testBoard = [...board];
-      testBoard[i] = "O";
-
-      const score = minimax(testBoard, false);
-
-      moves.push({ index: i, score });
-
-      if (score > bestScore) {
-        bestScore = score;
-      }
+      available.push(i);
     }
   }
 
-  // Separate optimal and non-optimal moves
-  const bestMoves = moves.filter((move) => move.score === bestScore);
-
-  const otherMoves = moves.filter((move) => move.score !== bestScore);
-
-  // Decide whether to make an optimal move
-  if (Math.random() < accuracy || otherMoves.length === 0) {
-    const index = Math.floor(Math.random() * bestMoves.length);
-
-    return bestMoves[index].index;
+  if (available.length === 0) {
+    return -1;
   }
 
-  // Otherwise make a non-optimal move
-  const index = Math.floor(Math.random() * otherMoves.length);
+  const randomMove = available[Math.floor(Math.random() * available.length)];
 
-  return otherMoves[index].index;
+  if (difficulty === "easy") {
+    return randomMove;
+  }
+
+  if (difficulty !== "hard" && Math.random() < 0.4) {
+    return randomMove;
+  }
+
+  // Try to win
+  const win = findWinningMove(board, "O");
+
+  if (win !== -1) {
+    return win;
+  }
+
+  // Block the player
+  const block = findWinningMove(board, "X");
+
+  if (block !== -1) {
+    return block;
+  }
+
+  // Take the centre
+  if (board[4] === null) {
+    return 4;
+  }
+
+  // Take a corner
+  const corners = [0, 2, 6, 8];
+
+  for (const corner of corners) {
+    if (board[corner] === null) {
+      return corner;
+    }
+  }
+
+  return randomMove;
 };
 
 const TicTacToe = () => {
