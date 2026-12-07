@@ -10,8 +10,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { topics, type Question } from "../../constants/questions";
-import { useApp } from "../../context/AppContext";
 import type { AppTheme } from "../../constants/theme";
+import { useApp } from "../../context/AppContext";
 
 type Round = {
   topic: string;
@@ -136,7 +136,7 @@ const Quiz = () => {
       Math.ceil((Date.now() - startTime.current) / 60000),
     );
 
-    recordGame(score, won ? "win" : "loss", duration, "quiz");
+    recordGame(score, won ? "win" : "loss", duration, "quiz", level, "bot");
 
     router.replace({
       pathname: "/game/game-over",
@@ -286,156 +286,157 @@ const Quiz = () => {
 
 export default Quiz;
 
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.background,
-  },
-  content: {
-    padding: 20,
-    gap: 14,
-  },
-  back: {
-    color: theme.accent,
-    fontSize: 18,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: theme.text,
-  },
-  topicIntro: {
-    paddingVertical: 70,
-    gap: 20,
-  },
-  topicNumber: {
-    fontSize: 26,
-    color: theme.muted,
-    textAlign: "center",
-    fontWeight: "bold",
-  },
-  topicTitle: {
-    fontSize: 36,
-    color: theme.accent,
-    textAlign: "center",
-    fontWeight: "bold",
-  },
-  questionContainer: {
-    gap: 16,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: theme.muted,
-    textTransform: "capitalize",
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  label: {
-    fontSize: 14,
-    color: theme.text,
-  },
-  score: {
-    color: theme.accent,
-    fontSize: 15,
-    fontWeight: "bold",
-  },
-  progressBar: {
-    height: 8,
-    backgroundColor: theme.border,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: theme.accent,
-  },
-  topic: {
-    color: theme.accent,
-    fontSize: 25,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginTop: 12,
-  },
-  hint: {
-    color: theme.muted,
-    textAlign: "center",
-    fontSize: 13,
-  },
-  questionCard: {
-    flex: 1,
-    minWidth: 0,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 8,
-    gap: 10,
-  },
-  question: {
-    color: theme.text,
-    fontSize: 24,
-    fontWeight: "bold",
-    marginVertical: 16,
-  },
-  questionNumber: {
-    color: theme.muted,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  answer: {
-    minHeight: 60,
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 6,
-    padding: 16,
-    backgroundColor: theme.surface,
-  },
-  answerText: {
-    color: theme.text,
-    fontSize: 18,
-    textAlign: "center",
-  },
-  selectedAnswer: {
-    backgroundColor: theme.accentSoft,
-    borderColor: theme.accent,
-  },
-  correctAnswer: {
-    backgroundColor: theme.accentSoft,
-    borderColor: theme.accent,
-  },
-  incorrectAnswer: {
-    backgroundColor: theme.dangerSoft,
-    borderColor: theme.danger,
-  },
-  feedback: {
-    fontSize: 14,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  button: {
-    backgroundColor: theme.accent,
-    padding: 18,
-    borderRadius: 8,
-    marginTop: 10,
-  },
-  disabledButton: {
-    opacity: 0.4,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  personalBest: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderColor: theme.border,
-    paddingTop: 16,
-    marginTop: 12,
-  },
-});
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      padding: 20,
+      gap: 14,
+    },
+    back: {
+      color: theme.accent,
+      fontSize: 18,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "bold",
+      color: theme.text,
+    },
+    topicIntro: {
+      paddingVertical: 70,
+      gap: 20,
+    },
+    topicNumber: {
+      fontSize: 26,
+      color: theme.muted,
+      textAlign: "center",
+      fontWeight: "bold",
+    },
+    topicTitle: {
+      fontSize: 36,
+      color: theme.accent,
+      textAlign: "center",
+      fontWeight: "bold",
+    },
+    questionContainer: {
+      gap: 16,
+    },
+    subtitle: {
+      fontSize: 15,
+      color: theme.muted,
+      textTransform: "capitalize",
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    label: {
+      fontSize: 14,
+      color: theme.text,
+    },
+    score: {
+      color: theme.accent,
+      fontSize: 15,
+      fontWeight: "bold",
+    },
+    progressBar: {
+      height: 8,
+      backgroundColor: theme.border,
+      borderRadius: 4,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      backgroundColor: theme.accent,
+    },
+    topic: {
+      color: theme.accent,
+      fontSize: 25,
+      fontWeight: "bold",
+      textAlign: "center",
+      marginTop: 12,
+    },
+    hint: {
+      color: theme.muted,
+      textAlign: "center",
+      fontSize: 13,
+    },
+    questionCard: {
+      flex: 1,
+      minWidth: 0,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 8,
+      gap: 10,
+    },
+    question: {
+      color: theme.text,
+      fontSize: 24,
+      fontWeight: "bold",
+      marginVertical: 16,
+    },
+    questionNumber: {
+      color: theme.muted,
+      fontSize: 14,
+      textAlign: "center",
+    },
+    answer: {
+      minHeight: 60,
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: 6,
+      padding: 16,
+      backgroundColor: theme.surface,
+    },
+    answerText: {
+      color: theme.text,
+      fontSize: 18,
+      textAlign: "center",
+    },
+    selectedAnswer: {
+      backgroundColor: theme.accentSoft,
+      borderColor: theme.accent,
+    },
+    correctAnswer: {
+      backgroundColor: theme.accentSoft,
+      borderColor: theme.accent,
+    },
+    incorrectAnswer: {
+      backgroundColor: theme.dangerSoft,
+      borderColor: theme.danger,
+    },
+    feedback: {
+      fontSize: 14,
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    button: {
+      backgroundColor: theme.accent,
+      padding: 18,
+      borderRadius: 8,
+      marginTop: 10,
+    },
+    disabledButton: {
+      opacity: 0.4,
+    },
+    buttonText: {
+      color: "#FFFFFF",
+      fontSize: 18,
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    personalBest: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderColor: theme.border,
+      paddingTop: 16,
+      marginTop: 12,
+    },
+  });

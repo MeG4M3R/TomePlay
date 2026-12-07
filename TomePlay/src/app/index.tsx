@@ -1,59 +1,56 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { Redirect } from "expo-router";
-import { supabase } from "@/services/auth";
+import { ActivityIndicator, Text, View } from "react-native";
+
+import { ActionButton } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
+import { Redirect } from "expo-router";
 
 export default function Index() {
-  const [loading, setLoading] = useState(Boolean(supabase));
-  const [signedIn, setSignedIn] = useState(false);
+  const { session, authLoading, accountLoading, dataError, retryLoad, theme } =
+    useApp();
 
-  const { setProfile } = useApp();
-
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-
-    const checkSession = async () => {
-      const { data } = await client.auth.getSession();
-
-      console.log("SESSION:", data.session);
-
-      if (data.session?.user) {
-        setProfile({
-          username:
-            data.session.user.user_metadata?.username ?? "Player",
-          credential:
-            data.session.user.email ?? "",
-          avatar: "🦊",
-        });
-
-        setSignedIn(true);
-      } else {
-        setSignedIn(false);
-      }
-
-      setLoading(false);
-    };
-
-    checkSession();
-  }, [setProfile]);
-
-  if (loading) {
+  if (authLoading || accountLoading) {
     return (
       <View
         style={{
           flex: 1,
           justifyContent: "center",
-          alignItems: "center",
+          padding: 24,
+          gap: 16,
+          backgroundColor: theme.background,
         }}
       >
-        <ActivityIndicator size="large" />
+        {dataError ? (
+          <>
+            <Text
+              style={{
+                color: theme.text,
+                textAlign: "center",
+              }}
+            >
+              {dataError}
+            </Text>
+
+            <ActionButton title="Try again" onPress={retryLoad} />
+
+            <ActionButton
+              title="Sign out"
+              kind="secondary"
+              onPress={async () => {
+                await supabase?.auth.signOut();
+              }}
+            />
+          </>
+        ) : (
+          <ActivityIndicator size="large" color={theme.accent} />
+        )}
       </View>
     );
   }
 
-  return (
-    <Redirect href={signedIn ? "/(tabs)" : "/sign-in"} />
-  );
+  if (session) {
+    return <Redirect href="/(tabs)" />;
+  }
+
+  return <Redirect href="/sign-in" />;
 }

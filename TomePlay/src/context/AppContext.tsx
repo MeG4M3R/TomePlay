@@ -1,19 +1,27 @@
-import { darkTheme, lightTheme, type AppTheme } from "@/constants/theme";
 import {
   createContext,
   useContext,
   useEffect,
-  useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { Session } from "@supabase/supabase-js";
+import { Alert } from "react-native";
+
+import { darkTheme, lightTheme, type AppTheme } from "@/constants/theme";
+
 import { supabase } from "@/services/auth";
+
 import {
-  saveFavorite,
-  removeFavorite,
   getFavorites,
+  getGameResults,
+  removeFavorite,
+  saveFavorite,
   saveGameResult,
+  type GameOutcome,
 } from "@/services/database";
 
 type PlayerProfile = {
@@ -31,238 +39,463 @@ type PlayerStats = {
   bestScore: number;
   streak: number;
 };
+
 type GameStat = {
   id: string;
   stats: PlayerStats;
 };
 
-type GameOutcome = "win" | "loss" | "draw";
-type AppContextValue = {
+type AccountData = {
+  owner: string | null;
   profile: PlayerProfile;
-  profilePhotoUri: string | null;
-  profilePhotoLoading: boolean;
   stats: PlayerStats;
   gameStats: GameStat[];
   favorites: string[];
+  profilePhotoUri: string | null;
+};
+
+type AppContextValue = {
+  session: Session | null;
+  userId: string | null;
+  authLoading: boolean;
+  accountLoading: boolean;
+  dataError: string;
+  retryLoad: () => void;
+
+  profile: PlayerProfile;
+  stats: PlayerStats;
+  gameStats: GameStat[];
+  favorites: string[];
+
+  profilePhotoUri: string | null;
+  profilePhotoLoading: boolean;
+
   volume: number;
   darkMode: boolean;
   theme: AppTheme;
+
   setProfile: (profile: PlayerProfile) => void;
-  setProfilePhotoUri: (uri: string | null) => void;
+  setProfilePhotoUri: (uri: string | null) => Promise<void>;
   toggleFavorite: (gameId: string) => Promise<void>;
   setVolume: (volume: number) => void;
   setDarkMode: (darkMode: boolean) => void;
+
   recordGame: (
     score: number,
     outcome: boolean | GameOutcome,
     duration: number,
     gameId?: string,
+    difficulty?: string,
+    mode?: string,
   ) => Promise<void>;
 };
 
-const FAVORITES_KEY = "tomeplay-favorites";
-const STATS_KEY = "tomeplay-stats";
+const AppContext = createContext<AppContextValue | null>(null);
+
 export const PROFILE_PHOTO_KEY = "tomeplay-profile-photo";
 
-const AppContext = createContext<AppContextValue | null>(null);
-const emptyStats: PlayerStats = {
-  gamesPlayed: 0,
-  wins: 0,
-  losses: 0,
-  draws: 0,
-  playMinutes: 0,
-  bestScore: 0,
-  streak: 0,
-};
-const updateStats = (
+const gameIds = ["racing", "tic-tac-toe", "quiz"];
+
+function emptyStats(): PlayerStats {
+  return {
+    gamesPlayed: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    playMinutes: 0,
+    bestScore: 0,
+    streak: 0,
+  };
+}
+
+function emptyAccount(session: Session | null): AccountData {
+  const user = session?.user;
+
+  return {
+    owner: user?.id ?? null,
+
+    profile: {
+      username: user?.user_metadata?.username ?? "Player",
+      credential: user?.email ?? "",
+      avatar: "🦊",
+    },
+
+    stats: emptyStats(),
+
+    gameStats: gameIds.map((id) => ({
+      id,
+      stats: emptyStats(),
+    })),
+
+    favorites: [],
+    profilePhotoUri: null,
+  };
+}
+
+function updateStats(
   current: PlayerStats,
   score: number,
   outcome: GameOutcome,
   duration: number,
-) => {
+): PlayerStats {
   return {
     gamesPlayed: current.gamesPlayed + 1,
+
     wins: current.wins + (outcome === "win" ? 1 : 0),
+
     losses: current.losses + (outcome === "loss" ? 1 : 0),
+
     draws: current.draws + (outcome === "draw" ? 1 : 0),
+
     playMinutes: current.playMinutes + duration,
+
     bestScore: Math.max(current.bestScore, score),
+
     streak: outcome === "win" ? current.streak + 1 : 0,
   };
-};
-export function AppProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<PlayerProfile>({
-    username: "Player One",
-    credential: "player@example.com",
-    avatar: "🦊",
-  });
-  const [profilePhotoUri, setProfilePhotoUri] = useState<string | null>(null);
-  const [profilePhotoLoading, setProfilePhotoLoading] = useState(true);
-  const [stats, setStats] = useState<PlayerStats>(emptyStats);
+}
 
-  const [gameStats, setGameStats] = useState<GameStat[]>([
-    {
-      id: "racing",
-      stats: emptyStats,
-    },
-    {
-      id: "tic-tac-toe",
-      stats: emptyStats,
-    },
-    {
-      id: "quiz",
-      stats: emptyStats,
-    },
-  ]);
-  const [favorites, setFavorites] = useState(["tic-tac-toe", "quiz", "racing"]);
-  const [loading, setLoading] = useState(true);
+function addResult(
+  account: AccountData,
+  gameId: string,
+  score: number,
+  outcome: GameOutcome,
+  duration: number,
+): AccountData {
+  return {
+    ...account,
+
+    stats: updateStats(account.stats, score, outcome, duration),
+
+    gameStats: account.gameStats.map((game) => {
+      if (game.id === gameId) {
+        return {
+          ...game,
+          stats: updateStats(game.stats, score, outcome, duration),
+        };
+      }
+
+      return game;
+    }),
+  };
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+
+  const [authLoading, setAuthLoading] = useState(true);
+
+  const [account, setAccount] = useState<AccountData>(() => emptyAccount(null));
+
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+
+  const [loadError, setLoadError] = useState<{
+    owner: string;
+    message: string;
+  } | null>(null);
+
+  const [reload, setReload] = useState(0);
+
   const [volume, setVolume] = useState(65);
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+
+  const activeUser = useRef<string | null>(null);
+  const favoriteBusy = useRef(false);
+
+  const userId = session?.user.id ?? null;
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const savedPhoto = await AsyncStorage.getItem(PROFILE_PHOTO_KEY);
-        setProfilePhotoUri(savedPhoto);
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
 
-        const savedFavorites = await AsyncStorage.getItem(FAVORITES_KEY);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      const nextId = nextSession?.user.id ?? null;
 
-        if (savedFavorites !== null) {
-          setFavorites(JSON.parse(savedFavorites));
-        }
+      if (nextId !== activeUser.current) {
+        activeUser.current = nextId;
 
-        const savedStats = await AsyncStorage.getItem(STATS_KEY);
-
-        if (savedStats !== null) {
-          setStats(JSON.parse(savedStats));
-        }
-
-        if (supabase) {
-          const { data } = await supabase.auth.getUser();
-          const userId = data.user?.id;
-
-          if (userId) {
-            const { data: favoritesData, error } = await getFavorites(userId);
-
-            if (error) {
-              console.error("LOAD FAVORITES ERROR:", error);
-            } else {
-              setFavorites(favoritesData.map((favorite) => favorite.game_id));
-            }
-          }
-        }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-        setProfilePhotoLoading(false);
+        setLoadedId(null);
+        setAccount(emptyAccount(nextSession));
+        setLoadError(null);
       }
-    };
 
-    loadData();
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (!loading) {
-      AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-      AsyncStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    if (!userId) {
+      return;
     }
-  }, [favorites, stats, loading]);
 
-  const value = useMemo<AppContextValue>(
-    () => ({
-      profile,
-      profilePhotoUri,
-      profilePhotoLoading,
-      stats,
-      gameStats,
-      favorites,
-      volume,
-      darkMode,
-      theme: darkMode ? darkTheme : lightTheme,
-      setProfile,
-      setProfilePhotoUri,
-      toggleFavorite: async (gameId) => {
-        const isFavorite = favorites.includes(gameId);
+    let cancelled = false;
 
-        if (!supabase) {
-          setFavorites((current) =>
-            isFavorite
-              ? current.filter((id) => id !== gameId)
-              : [...current, gameId]
-          );
-          return;
-        }
+    const owner = userId;
+    const initial = emptyAccount(session);
 
-        const { data } = await supabase.auth.getUser();
-        const userId = data.user?.id;
+    async function loadAccount() {
+      setLoadError(null);
 
-        if (!userId) {
-          setFavorites((current) =>
-            isFavorite
-              ? current.filter((id) => id !== gameId)
-              : [...current, gameId]
-          );
-          return;
-        }
+      try {
+        const [saved, results, photo] = await Promise.all([
+          getFavorites(owner),
 
-        if (isFavorite) {
-          const result = await removeFavorite(userId, gameId);
-          if (result.error) {
-            console.error("REMOVE FAVORITE ERROR:", result.error);
-            return;
-          }
-          setFavorites((current) => current.filter((id) => id !== gameId));
-        } else {
-          const result = await saveFavorite(userId, gameId);
-          if (result.error) {
-            console.error("SAVE FAVORITE ERROR:", result.error);
-            return;
-          }
-          setFavorites((current) => [...current, gameId]);
-        }
+          getGameResults(owner),
 
-      },
-
-      setVolume,
-      setDarkMode,
-      recordGame: async (score, outcome, duration, gameId) => {
-        const result =
-          outcome === true ? "win" : outcome === false ? "loss" : outcome;
-
-        setStats((current) => updateStats(current, score, result, duration));
-        setGameStats((current) =>
-          current.map((game) =>
-            game.id === gameId
-              ? {
-                  ...game,
-                  stats: updateStats(game.stats, score, result, duration),
-                }
-              : game,
+          AsyncStorage.getItem(`${PROFILE_PHOTO_KEY}:${owner}`).catch(
+            () => null,
           ),
-        );
+        ]);
 
-        if (supabase) {
-          const { data } = await supabase.auth.getUser();
-          if (data.user?.id) {
-            const saveResult = await saveGameResult(
-              data.user.id,
-              gameId ?? "Unknown",
-              score,
-              result === "win",
-            );
-            if (saveResult.error) {
-              console.error("SAVE GAME RESULT ERROR:", saveResult.error);
-            }
-          }
+        if (saved.error) {
+          throw saved.error;
         }
-      },
-    }),
-    [darkMode, favorites, profile, profilePhotoUri, profilePhotoLoading, stats, gameStats, volume],
-  );
+
+        if (results.error) {
+          throw results.error;
+        }
+
+        let next = {
+          ...initial,
+
+          favorites: [
+            ...new Set((saved.data ?? []).map((row) => row.game_id as string)),
+          ],
+
+          profilePhotoUri: photo,
+        };
+
+        for (const row of results.data ?? []) {
+          const outcome = row.outcome ?? (row.won ? "win" : "loss");
+
+          next = addResult(
+            next,
+            row.game_name,
+            row.score,
+            outcome,
+            row.duration_minutes ?? 0,
+          );
+        }
+
+        if (!cancelled && activeUser.current === owner) {
+          setAccount(next);
+          setLoadedId(owner);
+        }
+      } catch (error) {
+        if (!cancelled && activeUser.current === owner) {
+          console.error("LOAD ACCOUNT ERROR", error);
+
+          setLoadError({
+            owner,
+            message:
+              "Could not load your saved data. Check your connection and try again.",
+          });
+        }
+      }
+    }
+
+    void loadAccount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, reload]);
+
+  const current = account.owner === userId ? account : emptyAccount(session);
+
+  const accountLoading = !!userId && loadedId !== userId;
+
+  const dataError =
+    loadError && loadError.owner === userId ? loadError.message : "";
+
+  const setProfile = (profile: PlayerProfile) => {
+    if (!userId) {
+      return;
+    }
+
+    setAccount((old) => {
+      if (old.owner !== userId) {
+        return old;
+      }
+
+      return {
+        ...old,
+        profile,
+      };
+    });
+  };
+
+  const setProfilePhotoUri = async (uri: string | null) => {
+    const owner = userId;
+
+    if (!owner || activeUser.current !== owner) {
+      return;
+    }
+
+    const key = `${PROFILE_PHOTO_KEY}:${owner}`;
+
+    if (uri) {
+      await AsyncStorage.setItem(key, uri);
+    } else {
+      await AsyncStorage.removeItem(key);
+    }
+
+    if (activeUser.current === owner) {
+      setAccount((old) =>
+        old.owner === owner ? { ...old, profilePhotoUri: uri } : old,
+      );
+    }
+  };
+
+  const toggleFavorite = async (gameId: string) => {
+    const owner = userId;
+
+    if (
+      !owner ||
+      accountLoading ||
+      activeUser.current !== owner ||
+      favoriteBusy.current
+    ) {
+      return;
+    }
+
+    favoriteBusy.current = true;
+
+    const removing = current.favorites.includes(gameId);
+
+    try {
+      const response = removing
+        ? await removeFavorite(owner, gameId)
+        : await saveFavorite(owner, gameId);
+
+      if (response.error) {
+        throw response.error;
+      }
+
+      if (activeUser.current !== owner) {
+        return;
+      }
+
+      setAccount((old) => {
+        if (old.owner !== owner) {
+          return old;
+        }
+
+        return {
+          ...old,
+
+          favorites: removing
+            ? old.favorites.filter((id) => id !== gameId)
+            : [...new Set([...old.favorites, gameId])],
+        };
+      });
+    } catch (error) {
+      console.error("FAVORITE ERROR", error);
+
+      if (activeUser.current === owner) {
+        Alert.alert("Saved games", "Could not update your favorites.");
+      }
+    } finally {
+      favoriteBusy.current = false;
+    }
+  };
+
+  const recordGame: AppContextValue["recordGame"] = async (
+    score,
+    outcome,
+    duration,
+    gameId,
+    difficulty,
+    mode,
+  ) => {
+    const owner = userId;
+
+    if (!owner || !gameId || accountLoading || activeUser.current !== owner) {
+      return;
+    }
+
+    let result: GameOutcome;
+
+    if (typeof outcome === "boolean") {
+      result = outcome ? "win" : "loss";
+    } else {
+      result = outcome;
+    }
+
+    try {
+      const response = await saveGameResult(
+        owner,
+        gameId,
+        score,
+        result,
+        duration,
+        difficulty,
+        mode,
+      );
+
+      if (response.error) {
+        throw response.error;
+      }
+
+      if (activeUser.current === owner) {
+        setAccount((old) => {
+          if (old.owner !== owner) {
+            return old;
+          }
+
+          return addResult(old, gameId, score, result, duration);
+        });
+      }
+    } catch (error) {
+      console.error("SAVE GAME RESULT ERROR", error);
+
+      if (activeUser.current === owner) {
+        Alert.alert(
+          "Game result",
+          "Your result could not be saved. Check your connection.",
+        );
+      }
+    }
+  };
 
   return (
-    <AppContext.Provider value={value}>
+    <AppContext.Provider
+      value={{
+        session,
+        userId,
+        authLoading,
+        accountLoading,
+        dataError,
+
+        retryLoad: () => setReload((value) => value + 1),
+
+        profile: current.profile,
+        stats: current.stats,
+        gameStats: current.gameStats,
+        favorites: current.favorites,
+
+        profilePhotoUri: current.profilePhotoUri,
+        profilePhotoLoading: accountLoading,
+
+        volume,
+        darkMode,
+        theme: darkMode ? darkTheme : lightTheme,
+
+        setProfile,
+        setProfilePhotoUri,
+        setVolume,
+        setDarkMode,
+        toggleFavorite,
+        recordGame,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
@@ -272,9 +505,7 @@ export function useApp() {
   const context = useContext(AppContext);
 
   if (!context) {
-    throw new Error(
-      "useApp must be used within AppProvider"
-    );
+    throw new Error("useApp must be used within AppProvider");
   }
 
   return context;

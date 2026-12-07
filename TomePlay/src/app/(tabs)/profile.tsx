@@ -1,12 +1,18 @@
-import { useRef, useState } from "react";
-import { Alert, Image, Pressable, Switch, Text, View } from "react-native";
-import { router } from "expo-router";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
-import { PROFILE_PHOTO_KEY, useApp } from "@/context/AppContext";
+import {
+  ActionButton,
+  Eyebrow,
+  Field,
+  Label,
+  Page,
+  Surface,
+  TopBar,
+} from "@/components/ui";
+import { useApp } from "@/context/AppContext";
 import { supabase } from "@/services/auth";
 import { keepPhoto } from "@/utils/photos";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { useRef, useState } from "react";
+import { Alert, Image, Pressable, Switch, Text, View } from "react-native";
 
 const avatars = ["🦊", "🐻", "🐸", "🐱", "🐼", "🐙"];
 
@@ -38,7 +44,7 @@ export default function ProfileScreen() {
   const cameraRef = useRef<CameraView>(null);
 
   const winRate = Math.round(
-    (stats.wins / Math.max(stats.gamesPlayed, 1)) * 100
+    (stats.wins / Math.max(stats.gamesPlayed, 1)) * 100,
   );
 
   const hours = Math.floor(stats.playMinutes / 60);
@@ -49,7 +55,7 @@ export default function ProfileScreen() {
       if (permission && !permission.canAskAgain) {
         Alert.alert(
           "Camera Permission",
-          "Camera access is disabled. Enable it in your phone settings."
+          "Camera access is disabled. Enable it in your phone settings.",
         );
         return;
       }
@@ -59,7 +65,7 @@ export default function ProfileScreen() {
       if (!result.granted) {
         Alert.alert(
           "Permission Denied",
-          "Camera permission is needed to take a profile photo."
+          "Camera permission is needed to take a profile photo.",
         );
         return;
       }
@@ -87,8 +93,7 @@ export default function ProfileScreen() {
       if (photo) {
         const uri = await keepPhoto(photo.uri);
 
-        await AsyncStorage.setItem(PROFILE_PHOTO_KEY, uri);
-        setProfilePhotoUri(uri);
+        await setProfilePhotoUri(uri);
       }
 
       closeCamera();
@@ -118,21 +123,15 @@ export default function ProfileScreen() {
   };
 
   const logout = async () => {
-    if (supabase) {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error("LOGOUT ERROR:", error);
-        return;
-      }
+    if (!supabase) {
+      return;
     }
 
-    setProfile({
-      username: "Player One",
-      credential: "player@example.com",
-      avatar: "🦊",
-    });
+    const { error } = await supabase.auth.signOut();
 
-    router.replace("/sign-in");
+    if (error) {
+      Alert.alert("Error", error.message);
+    }
   };
 
   if (open) {
@@ -167,11 +166,7 @@ export default function ProfileScreen() {
             onPress={takePhoto}
           />
 
-          <ActionButton
-            title="Cancel"
-            kind="secondary"
-            onPress={closeCamera}
-          />
+          <ActionButton title="Cancel" kind="secondary" onPress={closeCamera} />
         </View>
       </Page>
     );
@@ -187,9 +182,7 @@ export default function ProfileScreen() {
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: theme.text }}>
-            Loading profile...
-          </Text>
+          <Text style={{ color: theme.text }}>Loading profile...</Text>
         </View>
       </Page>
     );
@@ -197,10 +190,7 @@ export default function ProfileScreen() {
 
   return (
     <Page scroll>
-      <TopBar
-        title="Your profile"
-        eyebrow="Player card & settings"
-      />
+      <TopBar title="Your profile" eyebrow="Player card & settings" />
 
       <View
         style={{
@@ -237,9 +227,7 @@ export default function ProfileScreen() {
                   }}
                 />
               ) : (
-                <Text style={{ fontSize: 36 }}>
-                  {profile.avatar}
-                </Text>
+                <Text style={{ fontSize: 36 }}>{profile.avatar}</Text>
               )}
             </View>
 
@@ -269,10 +257,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <ActionButton
-            title="Take Profile Photo"
-            onPress={openCamera}
-          />
+          <ActionButton title="Take Profile Photo" onPress={openCamera} />
 
           <View
             style={{
@@ -378,11 +363,13 @@ export default function ProfileScreen() {
                   accessibilityLabel="Remove profile photo"
                   onPress={async () => {
                     try {
-                      await AsyncStorage.removeItem(PROFILE_PHOTO_KEY);
-                      setProfilePhotoUri(null);
+                      await setProfilePhotoUri(null);
                     } catch (error) {
                       console.error("REMOVE PROFILE PHOTO ERROR:", error);
-                      Alert.alert("Error", "Could not remove the profile photo.");
+                      Alert.alert(
+                        "Error",
+                        "Could not remove the profile photo.",
+                      );
                     }
                   }}
                   style={{
@@ -399,7 +386,9 @@ export default function ProfileScreen() {
                     borderColor: theme.border,
                   }}
                 >
-                  <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 17 }}>
+                  <Text
+                    style={{ color: theme.muted, fontSize: 14, lineHeight: 17 }}
+                  >
                     ×
                   </Text>
                 </Pressable>
@@ -414,12 +403,13 @@ export default function ProfileScreen() {
                     avatar,
                   });
                   if (profilePhotoUri) {
-                    AsyncStorage.removeItem(PROFILE_PHOTO_KEY)
-                      .then(() => setProfilePhotoUri(null))
-                      .catch((error: unknown) => {
-                        console.error("REMOVE PROFILE PHOTO ERROR:", error);
-                        Alert.alert("Error", "Could not remove the profile photo.");
-                      });
+                    setProfilePhotoUri(null).catch((error: unknown) => {
+                      console.error("REMOVE PROFILE PHOTO ERROR:", error);
+                      Alert.alert(
+                        "Error",
+                        "Could not remove the profile photo.",
+                      );
+                    });
                   }
                 }}
                 style={{
@@ -436,9 +426,7 @@ export default function ProfileScreen() {
                   borderColor: theme.border,
                 }}
               >
-                <Text style={{ fontSize: 20 }}>
-                  {avatar}
-                </Text>
+                <Text style={{ fontSize: 20 }}>{avatar}</Text>
               </Pressable>
             ))}
           </View>
@@ -464,9 +452,7 @@ export default function ProfileScreen() {
           />
 
           {profileError ? (
-            <Text style={{ color: theme.accent }}>
-              {profileError}
-            </Text>
+            <Text style={{ color: theme.accent }}>{profileError}</Text>
           ) : null}
 
           {saved ? (
@@ -475,10 +461,7 @@ export default function ProfileScreen() {
             </Text>
           ) : null}
 
-          <ActionButton
-            title="Save Changes"
-            onPress={saveProfile}
-          />
+          <ActionButton title="Save Changes" onPress={saveProfile} />
         </Surface>
 
         <Surface style={{ gap: 16 }}>
@@ -513,9 +496,7 @@ export default function ProfileScreen() {
             >
               <Label>Game Volume</Label>
 
-              <Text style={{ color: theme.accent }}>
-                {volume}%
-              </Text>
+              <Text style={{ color: theme.accent }}>{volume}%</Text>
             </View>
 
             <View
@@ -533,9 +514,7 @@ export default function ProfileScreen() {
                     height: 10,
                     borderRadius: 8,
                     backgroundColor:
-                      level <= volume
-                        ? theme.accent
-                        : theme.surfaceRaised,
+                      level <= volume ? theme.accent : theme.surfaceRaised,
                   }}
                 />
               ))}
@@ -543,11 +522,7 @@ export default function ProfileScreen() {
           </View>
         </Surface>
 
-        <ActionButton
-          title="Log Out"
-          kind="secondary"
-          onPress={logout}
-        />
+        <ActionButton title="Log Out" kind="secondary" onPress={logout} />
 
         <Text
           style={{

@@ -100,7 +100,7 @@ export default function RacingScreen() {
       Math.ceil((Date.now() - startTime.current) / 60000),
     );
 
-    recordGame(score, won ? "win" : "loss", duration, "racing");
+    recordGame(score, won ? "win" : "loss", duration, "racing", level, "bot");
 
     router.replace({
       pathname: "/game/game-over",
@@ -220,126 +220,127 @@ export default function RacingScreen() {
     </View>
   );
 }
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.background,
-  },
-  content: {
-    padding: 20,
-    gap: 12,
-  },
-  back: {
-    color: theme.accent,
-    fontSize: 18,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: theme.text,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: theme.muted,
-    textTransform: "capitalize",
-  },
-  instructions: {
-    fontSize: 15,
-    color: theme.text,
-    marginBottom: 10,
-  },
-  track: {
-    backgroundColor: "#495057",
-    borderRadius: 5,
-    padding: 8,
-  },
-  lane: {
-    height: 70,
-    flexDirection: "row",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderColor: "#92999F",
-  },
-  carName: {
-    width: 48,
-    fontSize: 11,
-    fontWeight: "bold",
-    color: "#FFFFFF",
-  },
-  road: {
-    flex: 1,
-    height: 50,
-    justifyContent: "center",
-  },
-  movementArea: {
-    position: "absolute",
-    left: 0,
-    right: 36,
-    top: 0,
-    bottom: 0,
-  },
-  car: {
-    position: "absolute",
-    top: 8,
-    width: 36,
-    height: 34,
-    borderRadius: 5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  carIcon: {
-    fontSize: 24,
-  },
-  finishLine: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: "#FFFFFF",
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  label: {
-    fontSize: 14,
-    color: theme.text,
-  },
-  progressBar: {
-    height: 8,
-    backgroundColor: theme.border,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: theme.accent,
-  },
-  button: {
-    backgroundColor: theme.accent,
-    paddingVertical: 22,
-    borderRadius: 8,
-    marginTop: 12,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  hint: {
-    color: theme.muted,
-    textAlign: "center",
-    fontSize: 14,
-  },
-  personalBest: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderColor: theme.border,
-    paddingTop: 16,
-    marginTop: 12,
-  },
-});
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      padding: 20,
+      gap: 12,
+    },
+    back: {
+      color: theme.accent,
+      fontSize: 18,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "bold",
+      color: theme.text,
+    },
+    subtitle: {
+      fontSize: 16,
+      color: theme.muted,
+      textTransform: "capitalize",
+    },
+    instructions: {
+      fontSize: 15,
+      color: theme.text,
+      marginBottom: 10,
+    },
+    track: {
+      backgroundColor: "#495057",
+      borderRadius: 5,
+      padding: 8,
+    },
+    lane: {
+      height: 70,
+      flexDirection: "row",
+      alignItems: "center",
+      borderBottomWidth: 1,
+      borderColor: "#92999F",
+    },
+    carName: {
+      width: 48,
+      fontSize: 11,
+      fontWeight: "bold",
+      color: "#FFFFFF",
+    },
+    road: {
+      flex: 1,
+      height: 50,
+      justifyContent: "center",
+    },
+    movementArea: {
+      position: "absolute",
+      left: 0,
+      right: 36,
+      top: 0,
+      bottom: 0,
+    },
+    car: {
+      position: "absolute",
+      top: 8,
+      width: 36,
+      height: 34,
+      borderRadius: 5,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    carIcon: {
+      fontSize: 24,
+    },
+    finishLine: {
+      position: "absolute",
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: 4,
+      backgroundColor: "#FFFFFF",
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    label: {
+      fontSize: 14,
+      color: theme.text,
+    },
+    progressBar: {
+      height: 8,
+      backgroundColor: theme.border,
+      borderRadius: 4,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      backgroundColor: theme.accent,
+    },
+    button: {
+      backgroundColor: theme.accent,
+      paddingVertical: 22,
+      borderRadius: 8,
+      marginTop: 12,
+    },
+    buttonText: {
+      color: "#FFFFFF",
+      fontSize: 20,
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    hint: {
+      color: theme.muted,
+      textAlign: "center",
+      fontSize: 14,
+    },
+    personalBest: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      borderTopWidth: 1,
+      borderColor: theme.border,
+      paddingTop: 16,
+      marginTop: 12,
+    },
+  });

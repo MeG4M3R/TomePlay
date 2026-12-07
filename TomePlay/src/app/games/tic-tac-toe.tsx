@@ -9,8 +9,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useApp } from "../../context/AppContext";
 import type { AppTheme } from "../../constants/theme";
+import { useApp } from "../../context/AppContext";
 
 type BoardCell = "X" | "O" | null;
 
@@ -211,6 +211,8 @@ const TicTacToe = () => {
       result === "draw" ? "draw" : won ? "win" : "loss",
       duration,
       "tic-tac-toe",
+      level,
+      isBot ? "bot" : "human",
     );
 
     router.replace({
@@ -325,111 +327,112 @@ const TicTacToe = () => {
 
 export default TicTacToe;
 
-const createStyles = (theme: AppTheme) => StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.background,
-  },
-  content: {
-    padding: 20,
-    gap: 16,
-  },
-  back: {
-    color: theme.accent,
-    fontSize: 18,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: theme.text,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: theme.muted,
-    textTransform: "capitalize",
-  },
-  players: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  player: {
-    flex: 1,
-    backgroundColor: theme.surface,
-    alignItems: "center",
-    padding: 16,
-    borderRadius: 6,
-  },
-  playerX: {
-    fontSize: 34,
-    fontWeight: "bold",
-    color: theme.accent,
-  },
-  playerO: {
-    fontSize: 34,
-    fontWeight: "bold",
-    color: theme.text,
-  },
-  label: {
-    fontSize: 15,
-    color: theme.text,
-  },
-  message: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: theme.accent,
-    textAlign: "center",
-    marginVertical: 12,
-  },
-  board: {
-    width: "100%",
-    maxWidth: 360,
-    aspectRatio: 1,
-    alignSelf: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  square: {
-    width: "33.3333%",
-    height: "33.3333%",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rightBorder: {
-    borderRightWidth: 3,
-    borderColor: theme.border,
-  },
-  bottomBorder: {
-    borderBottomWidth: 3,
-    borderColor: theme.border,
-  },
-  winningSquare: {
-    backgroundColor: theme.accentSoft,
-  },
-  BoardCell: {
-    fontSize: 65,
-    fontWeight: "bold",
-  },
-  x: {
-    color: theme.accent,
-  },
-  o: {
-    color: theme.text,
-  },
-  hint: {
-    color: theme.muted,
-    textAlign: "center",
-    marginTop: 12,
-  },
-  button: {
-    backgroundColor: theme.accent,
-    padding: 18,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "bold",
-    fontSize: 18,
-    textAlign: "center",
-  },
-});
+const createStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      padding: 20,
+      gap: 16,
+    },
+    back: {
+      color: theme.accent,
+      fontSize: 18,
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: "bold",
+      color: theme.text,
+    },
+    subtitle: {
+      fontSize: 15,
+      color: theme.muted,
+      textTransform: "capitalize",
+    },
+    players: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    player: {
+      flex: 1,
+      backgroundColor: theme.surface,
+      alignItems: "center",
+      padding: 16,
+      borderRadius: 6,
+    },
+    playerX: {
+      fontSize: 34,
+      fontWeight: "bold",
+      color: theme.accent,
+    },
+    playerO: {
+      fontSize: 34,
+      fontWeight: "bold",
+      color: theme.text,
+    },
+    label: {
+      fontSize: 15,
+      color: theme.text,
+    },
+    message: {
+      fontSize: 22,
+      fontWeight: "bold",
+      color: theme.accent,
+      textAlign: "center",
+      marginVertical: 12,
+    },
+    board: {
+      width: "100%",
+      maxWidth: 360,
+      aspectRatio: 1,
+      alignSelf: "center",
+      flexDirection: "row",
+      flexWrap: "wrap",
+    },
+    square: {
+      width: "33.3333%",
+      height: "33.3333%",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rightBorder: {
+      borderRightWidth: 3,
+      borderColor: theme.border,
+    },
+    bottomBorder: {
+      borderBottomWidth: 3,
+      borderColor: theme.border,
+    },
+    winningSquare: {
+      backgroundColor: theme.accentSoft,
+    },
+    BoardCell: {
+      fontSize: 65,
+      fontWeight: "bold",
+    },
+    x: {
+      color: theme.accent,
+    },
+    o: {
+      color: theme.text,
+    },
+    hint: {
+      color: theme.muted,
+      textAlign: "center",
+      marginTop: 12,
+    },
+    button: {
+      backgroundColor: theme.accent,
+      padding: 18,
+      borderRadius: 8,
+      marginTop: 8,
+    },
+    buttonText: {
+      color: "#FFFFFF",
+      fontWeight: "bold",
+      fontSize: 18,
+      textAlign: "center",
+    },
+  });
