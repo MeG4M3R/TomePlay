@@ -1,240 +1,297 @@
 
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { useApp } from "@/context/AppContext";
+import { supabase } from "@/services/auth";
+import { getGameResults } from "@/services/database";
 import {
+  ActionButton,
   Eyebrow,
   Page,
   Surface,
   TopBar,
 } from "@/components/ui";
 
-export default function RanksScreen() {
-  const { theme, profile, stats } = useApp();
+type GameResult = {
+  game_name: string;
+  score: number;
+  won: boolean;
+};
 
-  const winRate =
-    stats.gamesPlayed === 0
-      ? 0
-      : Math.round(
-          (stats.wins / stats.gamesPlayed) * 100
-        );
+const games = [
+  { id: "quiz", name: "Quiz" },
+  { id: "tic-tac-toe", name: "Tic Tac Toe" },
+  { id: "racing", name: "Racing" },
+];
 
-  const hours = Math.floor(stats.playMinutes / 60);
-  const minutes = stats.playMinutes % 60;
+export default function StatsScreen() {
+  const { theme } = useApp();
 
-  const results = [
-    {
-      label: "GAMES PLAYED",
-      value: String(stats.gamesPlayed),
-    },
-    {
-      label: "GAMES WON",
-      value: String(stats.wins),
-    },
-    {
-      label: "WIN RATE",
-      value: `${winRate}%`,
-    },
-    {
-      label: "WIN STREAK",
-      value: String(stats.streak),
-    },
-    {
-      label: "BEST SCORE",
-      value: stats.bestScore.toLocaleString(),
-    },
-    {
-      label: "ESTIMATED PLAY TIME",
-      value: `${hours}h ${minutes}m`,
-    },
-  ];
+  const [records, setRecords] = useState<GameResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refreshCount, setRefreshCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadStats = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        if (!supabase) {
+          throw new Error("Supabase is not configured.");
+        }
+
+        const { data, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !data.user) {
+          throw new Error(
+            "Sign in to view your saved game stats."
+          );
+        }
+
+        const { data: results, error: dbError } =
+          await getGameResults(data.user.id);
+
+        if (dbError) {
+          throw dbError;
+        }
+
+        if (active) {
+          setRecords((results ?? []) as GameResult[]);
+        }
+      } catch (problem) {
+        if (active) {
+          setRecords([]);
+          setError(
+            problem instanceof Error
+              ? problem.message
+              : "Failed to load game stats."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadStats();
+
+    return () => {
+      active = false;
+    };
+  }, [refreshCount]);
 
   return (
     <Page scroll>
       <TopBar
-        title="Ranks"
-        eyebrow="Your game results"
+        title="Stats"
+        eyebrow="Your game performance"
       />
 
       <View
         style={{
           paddingHorizontal: 20,
           paddingBottom: 28,
-          gap: 17,
+          gap: 16,
         }}
       >
-        <Surface style={{ gap: 14 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 18,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: theme.accentSoft,
-              }}
-            >
-              <Text style={{ fontSize: 28 }}>
-                {profile.avatar}
-              </Text>
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Eyebrow>Your player card</Eyebrow>
-
-              <Text
-                style={{
-                  color: theme.text,
-                  fontSize: 20,
-                  fontWeight: "900",
-                  marginTop: 5,
-                }}
-              >
-                {profile.username}
-              </Text>
-
-              <Text
-                style={{
-                  color: theme.muted,
-                  fontSize: 12,
-                  marginTop: 4,
-                }}
-              >
-                Local game statistics
-              </Text>
-            </View>
-          </View>
-
-          <View
-            style={{
-              backgroundColor: theme.accentSoft,
-              borderRadius: 16,
-              padding: 18,
-              gap: 8,
-            }}
-          >
-            <Eyebrow>Personal best</Eyebrow>
-
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 36,
-                fontWeight: "900",
-              }}
-            >
-              {stats.bestScore.toLocaleString()}
-            </Text>
-
-            <Text
-              style={{
-                color: theme.muted,
-                fontSize: 12,
-              }}
-            >
-              Highest score recorded on this device
-            </Text>
-          </View>
-        </Surface>
-
-        <Surface style={{ gap: 15 }}>
-          <View style={{ gap: 5 }}>
-            <Eyebrow>Your performance</Eyebrow>
-
-            <Text
-              style={{
-                color: theme.text,
-                fontSize: 19,
-                fontWeight: "900",
-              }}
-            >
-              Game Statistics
-            </Text>
-          </View>
-
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              gap: 10,
-            }}
-          >
-            {results.map((item) => (
-              <View
-                key={item.label}
-                style={{
-                  width: "48%",
-                  borderRadius: 15,
-                  padding: 14,
-                  backgroundColor: theme.surfaceRaised,
-                  gap: 7,
-                }}
-              >
-                <Text
-                  style={{
-                    color: theme.muted,
-                    fontSize: 10,
-                    fontWeight: "800",
-                  }}
-                >
-                  {item.label}
-                </Text>
-
-                <Text
-                  style={{
-                    color: theme.text,
-                    fontSize: 21,
-                    fontWeight: "900",
-                  }}
-                >
-                  {item.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </Surface>
-
-        <Surface style={{ gap: 12 }}>
-          <Eyebrow>Online leaderboard</Eyebrow>
+        <Surface style={{ gap: 8 }}>
+          <Eyebrow>My Game Statistics</Eyebrow>
 
           <Text
             style={{
               color: theme.text,
-              fontSize: 18,
+              fontSize: 19,
               fontWeight: "900",
             }}
           >
-            Coming Soon
+            Your Personal Records
           </Text>
 
           <Text
             style={{
               color: theme.muted,
               fontSize: 13,
-              lineHeight: 21,
+              lineHeight: 20,
             }}
           >
-            Online rankings will be available when
-            player results are connected to Supabase.
+            Your saved scores from Supabase,
+            organized by game.
           </Text>
         </Surface>
 
-        {stats.gamesPlayed === 0 ? (
-          <Text
-            style={{
-              color: theme.muted,
-              fontSize: 12,
-              textAlign: "center",
-            }}
-          >
-            Play your first game to record your results.
-          </Text>
-        ) : null}
+        {loading ? (
+          <Surface>
+            <Text style={{ color: theme.muted }}>
+              Loading your game stats...
+            </Text>
+          </Surface>
+        ) : error ? (
+          <Surface>
+            <Text style={{ color: theme.danger }}>
+              {error}
+            </Text>
+          </Surface>
+        ) : (
+          games.map((game) => {
+            const gameRecords = records.filter(
+              (record) => record.game_name === game.id
+            );
+
+            const played = gameRecords.length;
+
+            const wins = gameRecords.filter(
+              (record) => record.won
+            ).length;
+
+            const notWon = played - wins;
+
+            const bestScore =
+              played === 0
+                ? 0
+                : Math.max(
+                    ...gameRecords.map(
+                      (record) => record.score
+                    )
+                  );
+
+            const winRate =
+              played === 0
+                ? 0
+                : Math.round((wins / played) * 100);
+
+            const stats = [
+              {
+                label: "GAMES PLAYED",
+                value: String(played),
+              },
+              {
+                label: "WINS",
+                value: String(wins),
+              },
+              {
+                label:
+                  game.id === "tic-tac-toe"
+                    ? "LOSSES / DRAWS"
+                    : "LOSSES",
+                value: String(notWon),
+              },
+              {
+                label: "WIN RATE",
+                value: `${winRate}%`,
+              },
+            ];
+
+            return (
+              <Surface
+                key={game.id}
+                style={{ gap: 15 }}
+              >
+                <View style={{ gap: 5 }}>
+                  <Eyebrow>Game Statistics</Eyebrow>
+
+                  <Text
+                    style={{
+                      color: theme.text,
+                      fontSize: 21,
+                      fontWeight: "900",
+                    }}
+                  >
+                    {game.name}
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    backgroundColor: theme.accentSoft,
+                    borderRadius: 16,
+                    padding: 16,
+                    gap: 6,
+                  }}
+                >
+                  <Eyebrow>Personal Best</Eyebrow>
+
+                  <Text
+                    style={{
+                      color: theme.text,
+                      fontSize: 32,
+                      fontWeight: "900",
+                    }}
+                  >
+                    {bestScore.toLocaleString()}
+                  </Text>
+                </View>
+
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: 10,
+                  }}
+                >
+                  {stats.map((item) => (
+                    <View
+                      key={item.label}
+                      style={{
+                        width: "48%",
+                        backgroundColor:
+                          theme.surfaceRaised,
+                        padding: 14,
+                        borderRadius: 14,
+                        gap: 7,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: theme.muted,
+                          fontSize: 10,
+                          fontWeight: "800",
+                        }}
+                      >
+                        {item.label}
+                      </Text>
+
+                      <Text
+                        style={{
+                          color: theme.text,
+                          fontSize: 22,
+                          fontWeight: "900",
+                        }}
+                      >
+                        {item.value}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                {played === 0 ? (
+                  <Text
+                    style={{
+                      color: theme.muted,
+                      fontSize: 12,
+                      textAlign: "center",
+                    }}
+                  >
+                    No saved results for this game yet.
+                  </Text>
+                ) : null}
+              </Surface>
+            );
+          })
+        )}
+
+        <ActionButton
+          title="Refresh Stats"
+          kind="secondary"
+          onPress={() =>
+            setRefreshCount((count) => count + 1)
+          }
+        />
       </View>
     </Page>
   );

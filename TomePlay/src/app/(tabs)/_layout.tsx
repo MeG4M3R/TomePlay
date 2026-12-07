@@ -6,7 +6,7 @@ import { useApp } from "@/context/AppContext";
 const tabItems = {
   index: { title: "Discover" },
   "saved-games": { title: "Saved" },
-  ranks: { title: "Ranks" },
+  ranks: { title: "Stats" },
   profile: { title: "You" },
 } as const;
 
