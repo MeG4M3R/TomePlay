@@ -1,24 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Image, Pressable, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActionButton, Eyebrow, Field, Label, Page, Surface, TopBar } from "@/components/ui";
-import { useApp } from "@/context/AppContext";
+import { PROFILE_PHOTO_KEY, useApp } from "@/context/AppContext";
 import { supabase } from "@/services/auth";
 import { keepPhoto } from "@/utils/photos";
 
-const KEY = "tomeplay-profile-photo";
 const avatars = ["🦊", "🐻", "🐸", "🐱", "🐼", "🐙"];
 
 export default function ProfileScreen() {
   const {
     theme,
     profile,
+    profilePhotoUri,
+    profilePhotoLoading,
     stats,
     volume,
     darkMode,
     setProfile,
+    setProfilePhotoUri,
     setVolume,
     setDarkMode,
   } = useApp();
@@ -28,8 +30,6 @@ export default function ProfileScreen() {
   const [profileError, setProfileError] = useState("");
   const [saved, setSaved] = useState(false);
 
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,24 +43,6 @@ export default function ProfileScreen() {
 
   const hours = Math.floor(stats.playMinutes / 60);
   const minutes = stats.playMinutes % 60;
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const savedPhoto = await AsyncStorage.getItem(KEY);
-
-        if (savedPhoto !== null) {
-          setPhotoUri(savedPhoto);
-        }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
-  }, []);
 
   const openCamera = async () => {
     if (!permission?.granted) {
@@ -105,8 +87,8 @@ export default function ProfileScreen() {
       if (photo) {
         const uri = await keepPhoto(photo.uri);
 
-        await AsyncStorage.setItem(KEY, uri);
-        setPhotoUri(uri);
+        await AsyncStorage.setItem(PROFILE_PHOTO_KEY, uri);
+        setProfilePhotoUri(uri);
       }
 
       closeCamera();
@@ -195,7 +177,7 @@ export default function ProfileScreen() {
     );
   }
 
-  if (loading) {
+  if (profilePhotoLoading) {
     return (
       <Page>
         <View
@@ -246,9 +228,9 @@ export default function ProfileScreen() {
                 overflow: "hidden",
               }}
             >
-              {photoUri ? (
+              {profilePhotoUri ? (
                 <Image
-                  source={{ uri: photoUri }}
+                  source={{ uri: profilePhotoUri }}
                   style={{
                     width: 72,
                     height: 72,
@@ -371,6 +353,58 @@ export default function ProfileScreen() {
               gap: 10,
             }}
           >
+            {profilePhotoUri ? (
+              <View
+                style={{
+                  width: 42,
+                  height: 42,
+                  position: "relative",
+                }}
+              >
+                <Image
+                  accessibilityLabel="Profile photo avatar"
+                  source={{ uri: profilePhotoUri }}
+                  resizeMode="cover"
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 14,
+                    borderWidth: 2,
+                    borderColor: theme.accent,
+                  }}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove profile photo"
+                  onPress={async () => {
+                    try {
+                      await AsyncStorage.removeItem(PROFILE_PHOTO_KEY);
+                      setProfilePhotoUri(null);
+                    } catch (error) {
+                      console.error("REMOVE PROFILE PHOTO ERROR:", error);
+                      Alert.alert("Error", "Could not remove the profile photo.");
+                    }
+                  }}
+                  style={{
+                    position: "absolute",
+                    top: -5,
+                    right: -5,
+                    width: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: theme.surface,
+                    borderWidth: 1,
+                    borderColor: theme.border,
+                  }}
+                >
+                  <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 17 }}>
+                    ×
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             {avatars.map((avatar) => (
               <Pressable
                 key={avatar}
@@ -379,8 +413,14 @@ export default function ProfileScreen() {
                     ...profile,
                     avatar,
                   });
-                  setPhotoUri(null);
-                  AsyncStorage.removeItem(KEY);
+                  if (profilePhotoUri) {
+                    AsyncStorage.removeItem(PROFILE_PHOTO_KEY)
+                      .then(() => setProfilePhotoUri(null))
+                      .catch((error: unknown) => {
+                        console.error("REMOVE PROFILE PHOTO ERROR:", error);
+                        Alert.alert("Error", "Could not remove the profile photo.");
+                      });
+                  }
                 }}
                 style={{
                   width: 42,

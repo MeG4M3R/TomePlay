@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { games, type GameCategory } from "@/constants/games";
 import { useApp } from "@/context/AppContext";
@@ -22,7 +22,7 @@ const filters: ("All" | GameCategory)[] = [
 ];
 
 export default function DiscoverScreen() {
-  const { theme, profile } = useApp();
+  const { theme, profile, profilePhotoUri } = useApp();
   const [activeFilter, setActiveFilter] =
     useState<(typeof filters)[number]>("All");
   const [search, setSearch] = useState("");
@@ -81,7 +81,15 @@ export default function DiscoverScreen() {
               justifyContent: "center",
             }}
           >
-            <Text style={{ fontSize: 22 }}>{profile.avatar}</Text>
+            {profilePhotoUri ? (
+              <Image
+                source={{ uri: profilePhotoUri }}
+                resizeMode="cover"
+                style={{ width: 44, height: 44, borderRadius: 16 }}
+              />
+            ) : (
+              <Text style={{ fontSize: 22 }}>{profile.avatar}</Text>
+            )}
           </Pressable>
         </View>
 

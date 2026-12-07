@@ -39,6 +39,8 @@ type GameStat = {
 type GameOutcome = "win" | "loss" | "draw";
 type AppContextValue = {
   profile: PlayerProfile;
+  profilePhotoUri: string | null;
+  profilePhotoLoading: boolean;
   stats: PlayerStats;
   gameStats: GameStat[];
   favorites: string[];
@@ -46,6 +48,7 @@ type AppContextValue = {
   darkMode: boolean;
   theme: AppTheme;
   setProfile: (profile: PlayerProfile) => void;
+  setProfilePhotoUri: (uri: string | null) => void;
   toggleFavorite: (gameId: string) => Promise<void>;
   setVolume: (volume: number) => void;
   setDarkMode: (darkMode: boolean) => void;
@@ -59,6 +62,7 @@ type AppContextValue = {
 
 const FAVORITES_KEY = "tomeplay-favorites";
 const STATS_KEY = "tomeplay-stats";
+export const PROFILE_PHOTO_KEY = "tomeplay-profile-photo";
 
 const AppContext = createContext<AppContextValue | null>(null);
 const emptyStats: PlayerStats = {
@@ -92,6 +96,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     credential: "player@example.com",
     avatar: "🦊",
   });
+  const [profilePhotoUri, setProfilePhotoUri] = useState<string | null>(null);
+  const [profilePhotoLoading, setProfilePhotoLoading] = useState(true);
   const [stats, setStats] = useState<PlayerStats>(emptyStats);
 
   const [gameStats, setGameStats] = useState<GameStat[]>([
@@ -116,6 +122,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const loadData = async () => {
       try {
+        const savedPhoto = await AsyncStorage.getItem(PROFILE_PHOTO_KEY);
+        setProfilePhotoUri(savedPhoto);
+
         const savedFavorites = await AsyncStorage.getItem(FAVORITES_KEY);
 
         if (savedFavorites !== null) {
@@ -146,6 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         console.error(error);
       } finally {
         setLoading(false);
+        setProfilePhotoLoading(false);
       }
     };
 
@@ -162,6 +172,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       profile,
+      profilePhotoUri,
+      profilePhotoLoading,
       stats,
       gameStats,
       favorites,
@@ -169,6 +181,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       darkMode,
       theme: darkMode ? darkTheme : lightTheme,
       setProfile,
+      setProfilePhotoUri,
       toggleFavorite: async (gameId) => {
         const isFavorite = favorites.includes(gameId);
 
@@ -245,7 +258,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [darkMode, favorites, profile, stats, gameStats, volume],
+    [darkMode, favorites, profile, profilePhotoUri, profilePhotoLoading, stats, gameStats, volume],
   );
 
   return (
