@@ -29,14 +29,14 @@ export const lightTheme: AppTheme = {
 };
 
 export const darkTheme: AppTheme = {
-  background: "#101A1A",
-  surface: "#192727",
-  surfaceRaised: "#243535",
-  border: "#36504D",
-  text: "#F1FAF8",
-  muted: "#A7BDBA",
-  accent: "#00897B",
-  accentSoft: "#234943",
+  background: "#0D0B0D",
+  surface: "#171316",
+  surfaceRaised: "#211A1D",
+  border: "#33272B",
+  text: "#F8F3F4",
+  muted: "#A99DA1",
+  accent: "#F04B50",
+  accentSoft: "#421E23",
   danger: "#FF737D",
   dangerSoft: "#43272B",
   green: "#73D6A8",
